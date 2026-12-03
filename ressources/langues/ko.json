@@ -1621,6 +1621,8 @@
   "génération de musique": "음악 생성",
   " (refait depuis %d:%02d)": " (%d:%02d부터 다시 만듦)",
   " (partie 2)": " (2부)",
+  "Carte graphique occupée : %s libres, environ %s nécessaires. Programmes qui l'occupent : %s.": "그래픽 카드 사용 중: 여유 %s, 약 %s 필요. 사용 중인 프로그램: %s.",
+  "« dwm.exe » appartient à Windows : redémarrer le PC libère sa mémoire.": "“dwm.exe”는 Windows의 일부입니다. PC를 다시 시작하면 메모리가 해제됩니다.",
   "Préparation": "준비 중",
   "Le morceau d'origine n'est plus dans la bibliothèque.": "원곡이 더 이상 라이브러리에 없습니다.",
   "Codes du morceau d'origine introuvables (audio.json).": "원곡의 코드를 찾을 수 없음(audio.json).",

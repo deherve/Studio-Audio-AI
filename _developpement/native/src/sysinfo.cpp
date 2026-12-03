@@ -52,6 +52,36 @@ SystemInfo read_system_info(const fs::path & models_dir) {
     return info;
 }
 
+// Mesures sur RX 6700 XT : 7 Go (Q6_K, 2 min) à 10 Go (Q8_0, 6 min) ; environ 4 Go de travail + 0,4 Go par minute.
+// Balises négatives : le moteur compose deux versions en parallèle, son cache de travail double (+2,7 Go avec Q6_K).
+double yue_vram_need_gb(double model_gb, double secs, bool negative) {
+    return model_gb + 4.0 + 0.4 * std::clamp(secs / 60.0, 1.0, 6.0) + (negative ? 2.7 : 0.0);
+}
+
+unsigned long long gpu_memory_used(LUID luid) {
+    PDH_HQUERY         query   = nullptr;
+    PDH_HCOUNTER       counter = nullptr;
+    unsigned long long used    = 0;
+    if (PdhOpenQueryW(nullptr, 0, &query) != ERROR_SUCCESS) return 0;
+    if (PdhAddEnglishCounterW(query, L"\\GPU Adapter Memory(*)\\Dedicated Usage", 0, &counter) == ERROR_SUCCESS &&
+        PdhCollectQueryData(query) == ERROR_SUCCESS) {
+        wchar_t wanted[64];
+        swprintf(wanted, 64, L"luid_0x%08lX_0x%08lX_phys_0", (unsigned long) luid.HighPart, (unsigned long) luid.LowPart);
+        DWORD size = 0, count = 0;
+        if (PdhGetFormattedCounterArrayW(counter, PDH_FMT_LARGE, &size, &count, nullptr) == (PDH_STATUS) PDH_MORE_DATA && size > 0) {
+            std::vector<char> buffer(size);
+            auto *            items = reinterpret_cast<PDH_FMT_COUNTERVALUE_ITEM_W *>(buffer.data());
+            if (PdhGetFormattedCounterArrayW(counter, PDH_FMT_LARGE, &size, &count, items) == ERROR_SUCCESS) {
+                for (DWORD i = 0; i < count; i++) {
+                    if (_wcsicmp(items[i].szName, wanted) == 0) used = (unsigned long long) std::max<LONGLONG>(0, items[i].FmtValue.largeValue);
+                }
+            }
+        }
+    }
+    PdhCloseQuery(query);
+    return used;
+}
+
 std::vector<GpuProcess> gpu_memory_by_process(LUID luid, size_t max_count) {
     std::vector<GpuProcess> out;
     PDH_HQUERY              query   = nullptr;

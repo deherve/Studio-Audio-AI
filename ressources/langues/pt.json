@@ -1621,6 +1621,8 @@
   "génération de musique": "geração de música",
   " (refait depuis %d:%02d)": " (refeita desde %d:%02d)",
   " (partie 2)": " (parte 2)",
+  "Carte graphique occupée : %s libres, environ %s nécessaires. Programmes qui l'occupent : %s.": "Placa gráfica ocupada: %s livres, são necessários cerca de %s. Programas que a ocupam: %s.",
+  "« dwm.exe » appartient à Windows : redémarrer le PC libère sa mémoire.": "“dwm.exe” pertence ao Windows: reiniciar o PC liberta a memória dele.",
   "Préparation": "Preparando",
   "Le morceau d'origine n'est plus dans la bibliothèque.": "A faixa original não está mais na biblioteca.",
   "Codes du morceau d'origine introuvables (audio.json).": "Códigos da faixa original não encontrados (audio.json).",

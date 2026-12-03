@@ -1621,6 +1621,8 @@
   "génération de musique": "音楽の生成",
   " (refait depuis %d:%02d)": "（%d:%02d から作り直し）",
   " (partie 2)": "（パート2）",
+  "Carte graphique occupée : %s libres, environ %s nécessaires. Programmes qui l'occupent : %s.": "グラフィックカードが使用中です：空き %s、必要量は約 %s。使用しているプログラム：%s。",
+  "« dwm.exe » appartient à Windows : redémarrer le PC libère sa mémoire.": "「dwm.exe」はWindowsの一部です。PCを再起動するとメモリが解放されます。",
   "Préparation": "準備中",
   "Le morceau d'origine n'est plus dans la bibliothèque.": "元の曲はライブラリにありません。",
   "Codes du morceau d'origine introuvables (audio.json).": "元の曲のコードが見つかりません（audio.json）。",

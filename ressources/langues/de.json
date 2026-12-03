@@ -1621,6 +1621,8 @@
   "génération de musique": "Musikgenerierung",
   " (refait depuis %d:%02d)": " (ab %d:%02d neu)",
   " (partie 2)": " (Teil 2)",
+  "Carte graphique occupée : %s libres, environ %s nécessaires. Programmes qui l'occupent : %s.": "Grafikkarte belegt: %s frei, etwa %s benötigt. Programme, die sie belegen: %s.",
+  "« dwm.exe » appartient à Windows : redémarrer le PC libère sa mémoire.": "„dwm.exe“ gehört zu Windows: Ein Neustart des PCs gibt den Speicher frei.",
   "Préparation": "Vorbereitung",
   "Le morceau d'origine n'est plus dans la bibliothèque.": "Der Originaltitel ist nicht mehr in der Bibliothek.",
   "Codes du morceau d'origine introuvables (audio.json).": "Codes des Originaltitels nicht gefunden (audio.json).",

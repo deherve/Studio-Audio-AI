@@ -1621,6 +1621,8 @@
   "génération de musique": "music generation",
   " (refait depuis %d:%02d)": " (redone from %d:%02d)",
   " (partie 2)": " (part 2)",
+  "Carte graphique occupée : %s libres, environ %s nécessaires. Programmes qui l'occupent : %s.": "Graphics card busy: %s free, about %s needed. Programs using it: %s.",
+  "« dwm.exe » appartient à Windows : redémarrer le PC libère sa mémoire.": "“dwm.exe” belongs to Windows: restarting the PC frees its memory.",
   "Préparation": "Preparing",
   "Le morceau d'origine n'est plus dans la bibliothèque.": "The original track is no longer in the library.",
   "Codes du morceau d'origine introuvables (audio.json).": "Codes of the original track not found (audio.json).",

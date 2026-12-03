@@ -34,3 +34,9 @@ struct GpuProcess {
 // Programmes qui occupent la mémoire de la carte luid, du plus gourmand au moins gourmand (au plus max_count).
 // Compteurs « GPU Process Memory » de Windows ; liste vide s'ils sont indisponibles.
 std::vector<GpuProcess> gpu_memory_by_process(LUID luid, size_t max_count);
+
+// 1.1.025 : mémoire dédiée occupée sur la carte luid, tous programmes ; 0 si le compteur est indisponible.
+unsigned long long gpu_memory_used(LUID luid);
+
+// Mémoire vidéo (Go) demandée par une génération : modèle (Go), durée prévue (s), balises négatives.
+double yue_vram_need_gb(double model_gb, double secs, bool negative);

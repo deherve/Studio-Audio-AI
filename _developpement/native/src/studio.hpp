@@ -190,10 +190,13 @@ class Studio {
     std::string       active_solver();
     // Durée (s) du fondu de fin des morceaux coupés au plafond de durée, quand le morceau n'impose pas la sienne.
     void              set_fade_seconds(double seconds);
+    // 1.1.025 : avertissement « carte graphique occupée » de la dernière génération lancée (vide ensuite).
+    std::string       take_gpu_warning();
 
   private:
     void worker();
     void generate(const std::string & id);
+    std::string gpu_warning_;  // sous mutex_
     void update(const std::string & id, const std::function<void(Song &)> & fn);
     void save(const Song & song);
     void refit_model();

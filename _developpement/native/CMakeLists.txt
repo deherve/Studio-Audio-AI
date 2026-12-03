@@ -96,6 +96,7 @@ add_executable(CreateurStyles WIN32
     src/fiches.cpp
     src/score.cpp
     src/gpuinfo.cpp
+    src/sysinfo.cpp
     src/suno.cpp
     src/i18n.cpp
     createur/createur.rc

@@ -20,6 +20,7 @@
 #include "fiches.hpp"
 #include "score.hpp"  // 1.0.90
 #include "gpuinfo.hpp"
+#include "sysinfo.hpp"  // 1.1.025
 #include "i18n.hpp"
 #include "suno.hpp"
 #include "yyjson.h"
@@ -2077,6 +2078,45 @@ static double remaining_after_semantic(const RunState & r, double frames) {
     return 32 * r.model.nar_step(frames) * r.solver + r.tail;
 }
 
+// 1.1.025 : place libre sur la carte avant une génération. Vide si elle suffit (ou compteurs indisponibles) ; sinon
+// phrase qui nomme les programmes qui l'occupent. Essai : STUDIO_TEST_VRAM_NEED=<Go> force le besoin.
+static std::string gpu_busy_text(double need_gb) {
+    if (const char * t = getenv("STUDIO_TEST_VRAM_NEED")) need_gb = atof(t);
+    const GpuInfo & gpu = gpu_profile().gpu;
+    if (!gpu.found || gpu.vram == 0) return "";
+    const unsigned long long used = gpu_memory_used(gpu.luid);
+    if (used == 0) return "";
+    const double free_gb = (double) (gpu.vram > used ? gpu.vram - used : 0) / 1073741824.0;
+    if (free_gb >= need_gb) return "";
+    auto gb = [](double v) {
+        char buf[32];
+        snprintf(buf, sizeof(buf), tr("%.1f Go"), v);
+        for (char & c : buf) if (c == '.') c = ',';
+        return std::string(buf);
+    };
+    std::string list;
+    bool        dwm = false;
+    int         n   = 0;
+    for (const GpuProcess & p : gpu_memory_by_process(gpu.luid, 6)) {
+        if (p.pid == GetCurrentProcessId()) continue;
+        const double g = p.dedicated / 1073741824.0;
+        list += (list.empty() ? "" : ", ") + p.name + " (" + gb(g) + ")";
+        dwm = dwm || (g > 2 && lower(p.name) == "dwm.exe");
+        if (++n == 4) break;
+    }
+    std::string text = trf("Carte graphique occupée : %s libres, environ %s nécessaires. Programmes qui l'occupent : %s.",
+                           gb(free_gb).c_str(), gb(need_gb).c_str(), list.empty() ? "?" : list.c_str());
+    if (dwm) text += std::string(" ") + tr("« dwm.exe » appartient à Windows : redémarrer le PC libère sa mémoire.");
+    return text;
+}
+
+std::string Studio::take_gpu_warning() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::string out;
+    out.swap(gpu_warning_);
+    return out;
+}
+
 void Studio::generate(const std::string & id) {
     Song song;
     Song parent;
@@ -2364,6 +2404,17 @@ void Studio::generate(const std::string & id) {
             update(id, [&](Song & s) { s.message = line; });
         }
     };
+    // 1.1.025 : contrôle avant chaque génération (file, album IA, nuit compris). La génération part quand même : rien
+    // ne reste bloqué sans surveillance.
+    std::error_code size_ec;
+    double          model_gb = (double) fs::file_size(paths_.model_for(song.model), size_ec) / 1073741824.0;
+    if (size_ec) model_gb = 3.8;
+    const double need_gb = yue_vram_need_gb(model_gb, run.expected_frames / 25, !song.negative_style.empty());
+    if (const std::string busy = gpu_busy_text(need_gb); !busy.empty()) {
+        journal::event("morceau", busy);
+        std::lock_guard<std::mutex> lock(mutex_);
+        gpu_warning_ = busy;
+    }
     int code = run_process(cmd, on_line, track);
     write_file_atomic(folder / "generation.log", log.data(), log.size());
     // 1.1.009 : la mémoire de la carte peut être momentanément trop pleine pour la phase audio d'un long morceau (vu le 11/11 :
@@ -2403,7 +2454,10 @@ void Studio::generate(const std::string & id) {
         running_id_.clear();
     }
     if (code != 0 || !fs::exists(wav)) {
-        throw std::runtime_error(!fatal.empty() ? fatal : trf("yue-synth a échoué (code %d)", code));
+        std::string why = !fatal.empty() ? fatal : trf("yue-synth a échoué (code %d)", code);
+        // 1.1.025 : le moteur est arrêté, la mémoire mesurée est celle des autres programmes.
+        if (const std::string busy = gpu_busy_text(need_gb); !busy.empty()) why += "\n" + busy;
+        throw std::runtime_error(why);
     }
 
     if (measured.truncated) {

@@ -119,6 +119,7 @@ void App::update_quality() {
 }
 
 void App::update_jobs() {
+    if (const std::string w = studio->take_gpu_warning(); !w.empty()) notify(w);  // 1.1.025
     // 1.1.008 : avant, dans draw_form seulement : en disposition B, sur une autre page que « Nouveau morceau », une pochette
     // finie n'était jamais rangée (fenêtre « Création des pochettes » bloquée, « Annuler » sans effet), et de même pour
     // les réponses de l'IA, les albums écrits par l'IA, les descriptions et la partition préparée.

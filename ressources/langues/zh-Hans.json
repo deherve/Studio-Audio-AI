@@ -1621,6 +1621,8 @@
   "génération de musique": "音乐生成",
   " (refait depuis %d:%02d)": "（从 %d:%02d 起重做）",
   " (partie 2)": "（第 2 部分）",
+  "Carte graphique occupée : %s libres, environ %s nécessaires. Programmes qui l'occupent : %s.": "显卡被占用：可用 %s，大约需要 %s。占用它的程序：%s。",
+  "« dwm.exe » appartient à Windows : redémarrer le PC libère sa mémoire.": "“dwm.exe”属于 Windows：重启电脑即可释放它占用的内存。",
   "Préparation": "准备中",
   "Le morceau d'origine n'est plus dans la bibliothèque.": "原曲已不在曲库中。",
   "Codes du morceau d'origine introuvables (audio.json).": "找不到原曲的编码（audio.json）。",

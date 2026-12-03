@@ -1645,11 +1645,7 @@ bool App::vram_check_ok() {
     double secs = f.duration;
     if (!f.cover.empty() && f.cover_seconds > 0) secs = std::min(secs, f.cover_seconds);
     else if (f.auto_duration) secs = std::min(secs, estimate_seconds(f.instrumental ? f.lyrics_inst : f.lyrics_song, f.instrumental));
-    // Mesures sur RX 6700 XT : 7 Go (Q6_K, 2 min) à 10 Go (Q8_0, 6 min) ; environ 4 Go de travail + 0,4 Go par minute.
-    vram_need = model_gb + 4.0 + 0.4 * std::clamp(secs / 60.0, 1.0, 6.0);
-    // Balises négatives : le moteur compose deux versions en parallèle, son cache de travail double
-    // (mesuré : 2,7 Go de plus avec Q6_K, quelle que soit la durée).
-    if (!trim(f.negative_style).empty()) vram_need += 2.7;
+    vram_need = yue_vram_need_gb(model_gb, secs, !trim(f.negative_style).empty());
     vram_free = (double) (g.total > g.used ? g.total - g.used : 0) / 1073741824.0;
     if (vram_free >= vram_need) return true;
     const GpuInfo & gi = gpu_profile().gpu;

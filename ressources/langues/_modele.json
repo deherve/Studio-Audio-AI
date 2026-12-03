@@ -1621,6 +1621,8 @@
   "génération de musique": "",
   " (refait depuis %d:%02d)": "",
   " (partie 2)": "",
+  "Carte graphique occupée : %s libres, environ %s nécessaires. Programmes qui l'occupent : %s.": "",
+  "« dwm.exe » appartient à Windows : redémarrer le PC libère sa mémoire.": "",
   "Préparation": "",
   "Le morceau d'origine n'est plus dans la bibliothèque.": "",
   "Codes du morceau d'origine introuvables (audio.json).": "",
