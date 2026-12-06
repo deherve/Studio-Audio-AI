@@ -173,6 +173,7 @@ void App::draw_modals() {
                 video_yt = has("yt"), video_tt = has("tt"), video_ig = has("ig"), video_clip = has("clip"), video_short = has("short"), video_redo = has("redo");
             }
             else if (key == "videogo") create_videos();  // 1.1.017 : lance « Créer les vidéos » (essai de la reprise)
+            else if (key == "play") { settings.volume = 0; toggle_play(first_song()); }  // 1.1.026 : essai : lit (sans son) le premier morceau terminé du filtre
             else if (key == "groupstyle") settings.save_group_style = atoi(val.c_str()) != 0;  // 1.1.011
             else if (key == "layout") settings.layout = std::clamp(atoi(val.c_str()), 0, 2);  // 1.1.002
             else if (key == "page") b_page = std::clamp(atoi(val.c_str()), 0, 3);  // 1.1.003 : page de la disposition B (1.1.005 : 2 réglages, 3 aide)

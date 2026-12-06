@@ -1728,21 +1728,24 @@ void App::draw_song_compact(const Song & s) {
     ImGui::PushID(s.id.c_str());
     ImVec4 color = status_color(s);
     bool fresh = is_new(s);
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, fresh ? tint(P.card, color, 0.13f) : P.card);
-    ImGui::PushStyleColor(ImGuiCol_Border, fresh ? alpha(color, 0.65f) : P.line);
+    const bool   now = player.id() == s.id && player.playing();  // 1.1.026 : morceau en cours d'écoute
+    const ImVec4 pc  = now_playing_color();
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, now ? tint(P.card, pc, 0.14f) : fresh ? tint(P.card, color, 0.13f) : P.card);
+    ImGui::PushStyleColor(ImGuiCol_Border, now ? alpha(pc, 0.85f) : fresh ? alpha(color, 0.65f) : P.line);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14 * g_dpi, 6 * g_dpi));
+    if (now) ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 2 * g_dpi);
     ImGui::BeginChild("compact", ImVec2(0, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding);
     album_stripe(s);  // 1.0.37 ; à droite depuis la 1.0.38
-    bool playing = player.id() == s.id && player.playing();
+    bool playing = now;
     float thumb_sz = 22 * g_dpi, arrow_w = 30 * g_dpi, gap = 6 * g_dpi;
     std::string summary = song_summary(s);
     float logos_w = clip_logos_width(s);
     float right_w = lyrics_button_width(s) + gap + ImGui::CalcTextSize(summary.c_str()).x + gap + marks_width(settings.mark_style, thumb_sz) + (logos_w > 0 ? logos_w + 10 * g_dpi : 0);
-    if (accent_button(playing ? "⏸" : "▶", ImVec2(32 * g_dpi, 0), &P.green)) toggle_play(s);
+    if (accent_button(playing ? "⏸" : "▶", ImVec2(32 * g_dpi, 0), now ? &pc : &P.green)) toggle_play(s);
     ImGui::SameLine(0, 10 * g_dpi);
     ImGui::AlignTextToFramePadding();
     float new_w   = fresh ? pill_width(tr("À écouter")) + 8 * g_dpi : 0;
-    float title_w = ImGui::GetContentRegionAvail().x - right_w - 10 * g_dpi - new_w;
+    float title_w = ImGui::GetContentRegionAvail().x - right_w - 10 * g_dpi - new_w - (now ? eq_bars_width() + 10 * g_dpi : 0);
     if (fresh) {
         pill(tr("À écouter"), P.pink);
         ImGui::SameLine(0, 8 * g_dpi);
@@ -1754,6 +1757,10 @@ void App::draw_song_compact(const Song & s) {
     {   // un clic sur le titre déplie la carte
         ImVec2 a = ImGui::GetItemRectMin(), b = ImVec2(a.x + std::max(60.f * g_dpi, title_w), ImGui::GetItemRectMax().y);
         if (title_zone(a, b, s.title + "\n" + s.style + tr("\n\nCliquer pour déplier"))) expanded_cards.insert(s.id);
+    }
+    if (now) {
+        ImGui::SameLine(0, 10 * g_dpi);
+        eq_bars(pc);
     }
     ImGui::SameLine(ImGui::GetContentRegionMax().x - right_w);
     if (logos_w > 0) {
@@ -1770,10 +1777,10 @@ void App::draw_song_compact(const Song & s) {
     ImGui::SameLine(0, gap);
     apply_mark(s, draw_marks(settings.mark_style, s.validated, s.flagged, thumb_sz));
     ImVec2 wp = ImGui::GetWindowPos(), ws = ImGui::GetWindowSize();
-    ImGui::GetWindowDrawList()->AddRectFilled(wp, wp + ImVec2(4 * g_dpi, ws.y), ImGui::GetColorU32(color),
+    ImGui::GetWindowDrawList()->AddRectFilled(wp, wp + ImVec2(4 * g_dpi, ws.y), ImGui::GetColorU32(now ? pc : color),
                                               ImGui::GetStyle().ChildRounding, ImDrawFlags_RoundCornersLeft);
     ImGui::EndChild();
-    ImGui::PopStyleVar();
+    ImGui::PopStyleVar(now ? 2 : 1);
     ImGui::PopStyleColor(2);
     ImGui::PopID();
 }
@@ -1826,9 +1833,12 @@ void App::draw_song_cover_compact(const Song & s) {
     ImGui::PushID(s.id.c_str());
     ImVec4 color = status_color(s);
     bool   fresh = is_new(s);
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, fresh ? tint(P.card, color, 0.13f) : P.card);
-    ImGui::PushStyleColor(ImGuiCol_Border, fresh ? alpha(color, 0.65f) : P.line);
+    const bool   now = player.id() == s.id && player.playing();  // 1.1.026 : morceau en cours d'écoute
+    const ImVec4 pc  = now_playing_color();
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, now ? tint(P.card, pc, 0.14f) : fresh ? tint(P.card, color, 0.13f) : P.card);
+    ImGui::PushStyleColor(ImGuiCol_Border, now ? alpha(pc, 0.85f) : fresh ? alpha(color, 0.65f) : P.line);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12 * g_dpi, 7 * g_dpi));
+    if (now) ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 2 * g_dpi);
     ImGui::BeginChild("covercompact", ImVec2(0, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding);
     album_stripe(s);  // 1.0.37
     float side = 46 * g_dpi, gap = 8 * g_dpi, thumb_sz = 22 * g_dpi, play_w = 34 * g_dpi;
@@ -1838,7 +1848,7 @@ void App::draw_song_cover_compact(const Song & s) {
     std::string summary = song_summary(s);
     float       logos_w = clip_logos_width(s);
     float       right_w = lyrics_button_width(s) + gap + play_w + gap + ImGui::CalcTextSize(summary.c_str()).x + gap + marks_width(settings.mark_style, thumb_sz) + (logos_w > 0 ? logos_w + gap : 0);
-    float       title_w = ImGui::GetContentRegionAvail().x - right_w - 14 * g_dpi;
+    float       title_w = ImGui::GetContentRegionAvail().x - right_w - 14 * g_dpi - (now ? eq_bars_width() + 10 * g_dpi : 0);
     ImGui::BeginGroup();
     ImGui::PushFont(g_bold);
     float pill_w = fresh ? pill_width(tr("À écouter")) + 8 * g_dpi : 0;
@@ -1852,6 +1862,10 @@ void App::draw_song_cover_compact(const Song & s) {
     {   // un clic sur le titre déplie la carte
         ImVec2 a = ImGui::GetItemRectMin(), b = ImVec2(a.x + std::max(60.f * g_dpi, title_w - pill_w), ImGui::GetItemRectMax().y);
         if (title_zone(a, b, s.title + "\n" + s.style + tr("\n\nCliquer pour déplier"))) expanded_cards.insert(s.id);
+    }
+    if (now && title_w > 110 * g_dpi) {  // fenêtre étroite : pas de barres (elles passeraient sur les logos)
+        ImGui::SameLine(0, 10 * g_dpi);
+        eq_bars(pc);
     }
     std::string who = s.artist + (!s.artist.empty() && !s.album.empty() ? "  —  " : "") + s.album;
     if (!who.empty()) ImGui::TextColored(P.blue, "%s", ellipsize(who, std::max(60.f * g_dpi, title_w)).c_str());
@@ -1868,8 +1882,8 @@ void App::draw_song_cover_compact(const Song & s) {
     lyrics_button(s, true);  // 1.0.95 ; 1.1.010 : « Instrumental » pour un instrumental
     ImGui::SameLine(0, gap);
     ImGui::SetCursorPosY(center_y);
-    bool playing = player.id() == s.id && player.playing();
-    if (accent_button(playing ? "⏸" : "▶", ImVec2(play_w, 0), &P.green)) toggle_play(s);
+    bool playing = now;
+    if (accent_button(playing ? "⏸" : "▶", ImVec2(play_w, 0), now ? &pc : &P.green)) toggle_play(s);
     ImGui::SameLine(0, gap);
     ImGui::SetCursorPosY(center_y);
     ImGui::AlignTextToFramePadding();
@@ -1878,9 +1892,9 @@ void App::draw_song_cover_compact(const Song & s) {
     ImGui::SetCursorPosY(center_y + (ImGui::GetFrameHeight() - thumb_sz) / 2);
     apply_mark(s, draw_marks(settings.mark_style, s.validated, s.flagged, thumb_sz));
     ImVec2 wp = ImGui::GetWindowPos(), ws = ImGui::GetWindowSize();
-    ImGui::GetWindowDrawList()->AddRectFilled(wp, wp + ImVec2(4 * g_dpi, ws.y), ImGui::GetColorU32(color), ImGui::GetStyle().ChildRounding, ImDrawFlags_RoundCornersLeft);
+    ImGui::GetWindowDrawList()->AddRectFilled(wp, wp + ImVec2(4 * g_dpi, ws.y), ImGui::GetColorU32(now ? pc : color), ImGui::GetStyle().ChildRounding, ImDrawFlags_RoundCornersLeft);
     ImGui::EndChild();
-    ImGui::PopStyleVar();
+    ImGui::PopStyleVar(now ? 2 : 1);
     ImGui::PopStyleColor(2);
     ImGui::PopID();
 }
@@ -1890,9 +1904,12 @@ void App::draw_song_cover(const Song & s, bool details, bool collapsible) {
     ImGui::PushID(s.id.c_str());
     ImVec4 color = status_color(s);
     bool fresh = is_new(s);
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, fresh ? tint(P.card, color, 0.13f) : P.card);
-    ImGui::PushStyleColor(ImGuiCol_Border, fresh ? alpha(color, 0.65f) : P.line);
+    const bool   now = player.id() == s.id && player.playing();  // 1.1.026 : morceau en cours d'écoute
+    const ImVec4 pc  = now_playing_color();
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, now ? tint(P.card, pc, 0.14f) : fresh ? tint(P.card, color, 0.13f) : P.card);
+    ImGui::PushStyleColor(ImGuiCol_Border, now ? alpha(pc, 0.85f) : fresh ? alpha(color, 0.65f) : P.line);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14 * g_dpi, 12 * g_dpi));
+    if (now) ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 2 * g_dpi);
     ImGui::BeginChild("cover", ImVec2(0, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding);
     album_stripe(s);  // 1.0.37
     float  side = 84 * g_dpi;
@@ -1966,9 +1983,9 @@ void App::draw_song_cover(const Song & s, bool details, bool collapsible) {
         draw_song_stats(s, color);
     }
     ImVec2 wp = ImGui::GetWindowPos(), ws = ImGui::GetWindowSize();
-    dl->AddRectFilled(wp, wp + ImVec2(5 * g_dpi, ws.y), ImGui::GetColorU32(color), ImGui::GetStyle().ChildRounding, ImDrawFlags_RoundCornersLeft);
+    dl->AddRectFilled(wp, wp + ImVec2(5 * g_dpi, ws.y), ImGui::GetColorU32(now ? pc : color), ImGui::GetStyle().ChildRounding, ImDrawFlags_RoundCornersLeft);
     ImGui::EndChild();
-    ImGui::PopStyleVar();
+    ImGui::PopStyleVar(now ? 2 : 1);
     ImGui::PopStyleColor(2);
     ImGui::PopID();
 }

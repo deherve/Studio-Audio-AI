@@ -665,7 +665,8 @@ void App::draw_player(const Song & s) {
     fs::path master  = playable_file(s.id);
     bool     loaded  = player.id() == s.id;
     bool     playing = loaded && player.playing();
-    if (accent_button(playing ? tr("⏸ Pause") : tr("▶ Lecture"), ImVec2(96 * g_dpi, 0), &P.green)) {
+    const ImVec4 pc = now_playing_color();  // 1.1.026
+    if (accent_button(playing ? tr("⏸ Pause") : tr("▶ Lecture"), ImVec2(96 * g_dpi, 0), playing ? &pc : &P.green)) {
         if (!loaded && !player.open(s.id, master.wstring())) {
             notify(tr("Lecture impossible : ") + narrow(master.wstring()));
         } else if (playing) {
@@ -682,8 +683,8 @@ void App::draw_player(const Song & s) {
     std::string clock   = fmt_clock(pos) + " / " + fmt_clock(length);
     float       clock_w = ImGui::CalcTextSize("00:00 / 00:00").x;
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - clock_w - ImGui::GetStyle().ItemSpacing.x);
-    ImGui::PushStyleColor(ImGuiCol_SliderGrab, P.green);
-    ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, P.green);
+    ImGui::PushStyleColor(ImGuiCol_SliderGrab, playing ? pc : P.green);
+    ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, playing ? pc : P.green);
     ImGui::SliderInt("##pos", &pos, 0, std::max(length, 1), "", ImGuiSliderFlags_NoInput);
     ImGui::PopStyleColor(2);
     if (ImGui::IsItemActive()) {
@@ -791,9 +792,12 @@ void App::draw_song(const Song & s, int queue_pos, bool collapsible) {
     ImGui::PushID(s.id.c_str());
     ImVec4 color = status_color(s);
     bool fresh = is_new(s);
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, tint(P.card, color, s.active() ? 0.05f : (fresh ? 0.13f : 0.0f)));
-    ImGui::PushStyleColor(ImGuiCol_Border, (s.active() || fresh) ? alpha(color, fresh ? 0.65f : 0.45f) : P.line);
+    const bool   now = player.id() == s.id && player.playing();  // 1.1.026 : morceau en cours d'écoute
+    const ImVec4 pc  = now_playing_color();
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, now ? tint(P.card, pc, 0.14f) : tint(P.card, color, s.active() ? 0.05f : (fresh ? 0.13f : 0.0f)));
+    ImGui::PushStyleColor(ImGuiCol_Border, now ? alpha(pc, 0.85f) : (s.active() || fresh) ? alpha(color, fresh ? 0.65f : 0.45f) : P.line);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18 * g_dpi, 12 * g_dpi));
+    if (now) ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 2 * g_dpi);
     ImGui::BeginChild("card", ImVec2(0, 0),
                       ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding);
     album_stripe(s);  // 1.0.37
@@ -1015,10 +1019,10 @@ void App::draw_song(const Song & s, int queue_pos, bool collapsible) {
 
     // Liseré de couleur à gauche de la carte
     ImVec2 wp = ImGui::GetWindowPos(), ws = ImGui::GetWindowSize();
-    ImGui::GetWindowDrawList()->AddRectFilled(wp, wp + ImVec2(5 * g_dpi, ws.y), ImGui::GetColorU32(color),
+    ImGui::GetWindowDrawList()->AddRectFilled(wp, wp + ImVec2(5 * g_dpi, ws.y), ImGui::GetColorU32(now ? pc : color),
                                               ImGui::GetStyle().ChildRounding, ImDrawFlags_RoundCornersLeft);
     ImGui::EndChild();
-    ImGui::PopStyleVar();
+    ImGui::PopStyleVar(now ? 2 : 1);
     ImGui::PopStyleColor(2);
     ImGui::PopID();
 }

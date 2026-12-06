@@ -1546,6 +1546,30 @@ inline ImVec4 album_color(const std::string & key) {
     return album_palette(it != g_album_slots.end() ? it->second : (int) (std::hash<std::string>{}(key) % ALBUM_COLORS));
 }
 
+// 1.1.026 : couleur du morceau en cours d'écoute (ambre ; turquoise sur le thème Console, déjà ambre) et trois barres animées.
+inline ImVec4 now_playing_color() {
+    return g_theme == 5 ? P.teal : P.warn;
+}
+
+inline float eq_bars_width() {
+    return 15 * g_dpi;
+}
+
+inline void eq_bars(const ImVec4 & color) {
+    const float  w = 3 * g_dpi, gap = 3 * g_dpi, h = 14 * g_dpi;
+    ImVec2       p = ImGui::GetCursorScreenPos();
+    p.y += (ImGui::GetFrameHeight() - h) / 2;
+    ImDrawList * dl = ImGui::GetWindowDrawList();
+    const double t  = ImGui::GetTime();
+    static const float phase[3] = { 0.f, 2.1f, 4.2f };
+    for (int i = 0; i < 3; i++) {
+        const float k  = 0.35f + 0.65f * (0.5f + 0.5f * sinf((float) t * 6.f + phase[i]));
+        const float x  = p.x + i * (w + gap);
+        dl->AddRectFilled(ImVec2(x, p.y + h * (1.f - k)), ImVec2(x + w, p.y + h), ImGui::GetColorU32(color), 1.f * g_dpi);
+    }
+    ImGui::Dummy(ImVec2(eq_bars_width(), ImGui::GetFrameHeight()));
+}
+
 // Pouce dessiné en vecteur (aucune police d'emoji nécessaire) : levé et vert pour « validé », baissé
 // et rouge pour « à problème ». Éteint (gris estompé) tant qu'il n'est pas actif. Renvoie vrai au clic.
 inline bool thumb_button(const char * id, bool active, float size, bool down, const char * tip_on,
