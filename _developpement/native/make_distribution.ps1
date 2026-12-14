@@ -113,6 +113,7 @@ Copy-Item "$dev\native\third_party\onnxruntime\LICENSE" "$dist\LICENSES\ONNXRunt
 if (Test-Path "$root\outils\llama\LICENSE-llama.cpp.txt") { Copy-Item "$root\outils\llama\LICENSE-llama.cpp.txt" "$dist\LICENSES\llama.cpp-MIT.txt" -Force }
 Copy-Item "$root\outils\sd-vulkan\stable-diffusion.cpp.txt" "$dist\LICENSES\stable-diffusion.cpp-MIT.txt" -Force
 Copy-Item "$root\outils\sd-vulkan\ggml.txt" "$dist\LICENSES\ggml-MIT.txt" -Force
+foreach ($n in 'boringssl', 'libwebp', 'libwebm') { if (Test-Path "$root\outils\sd-vulkan\$n.txt") { Copy-Item "$root\outils\sd-vulkan\$n.txt" "$dist\LICENSES\$n.txt" -Force } }  # 1.1.027 : moteur d'images plus récent
 
 # ---- 7. Contrôle : rien de personnel ni de lourd dans le livrable
 $forbidden = Get-ChildItem $dist -Recurse -File | Where-Object {

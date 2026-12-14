@@ -1604,6 +1604,13 @@ const std::vector<LocalImageModel> & local_image_models() {
             { "Qwen/Qwen3-VL-8B-Instruct-GGUF", "Qwen3VL-8B-Instruct-Q4_K_M.gguf", "Qwen3VL-8B-Instruct-Q4_K_M.gguf", 5027784800ull },
             { "Comfy-Org/Qwen-Image-2.1", "vae/qwen_image_2.1_vae_bf16.safetensors", "qwen_image_2.1_vae_bf16.safetensors", 675509688ull } },
           20, 4.0f, 158, 8.5f },
+        // 1.1.027 : banc du 13/12/2026 (RX 6700 XT, sd-cli master-1239, te=cpu, 12 étapes) : 57 s en 768 × 768 et 1024 × 576, 110 s en 1024 × 1024,
+        // environ 6 Go de mémoire vidéo ; texte sans faute. Licence Ideogram 4.6 non commerciale (commercial permis sous 1 M$ de revenus annuels).
+        { "ideogram", "Ideogram 4.6 Dev", "ideogram-4.6",
+          { { "leejet/Ideogram-4.6-dev-GGUF", "ideogram_4.6-Q4_K_M.gguf", "ideogram_4.6-Q4_K_M.gguf", 5808999520ull },
+            { "Qwen/Qwen3-VL-8B-Instruct-GGUF", "Qwen3VL-8B-Instruct-Q4_K_M.gguf", "Qwen3VL-8B-Instruct-Q4_K_M.gguf", 5027784800ull },
+            { "unsloth/MOSS-Image-SFT-FP8", "vae/diffusion_pytorch_model.safetensors", "flux2_vae.safetensors", 249521372ull } },
+          12, 1.0f, 57, 6.0f },
         // 1.0.58 : un seul fichier (modèle, texte et VAE ensemble) ; 13 s en 768 × 768, 17 s en 1344 × 768 (banc du 31/10/2026)
         { "sdxl", "SDXL-Lightning", "sdxl-lightning",
           { { "ByteDance/SDXL-Lightning", "sdxl_lightning_4step.safetensors", "sdxl_lightning_4step.safetensors", 6938040682ull } },
@@ -1673,6 +1680,9 @@ static std::wstring image_weights(const fs::path & dir, const std::vector<ImageM
     if (std::string(f[0].file).rfind("qwen", 0) == 0)  // 1.1.022 : Qwen-Image 2.1 : échantillonneur euler (celui du banc)
         return L" --diffusion-model \"" + (dir / widen(f[0].file)).wstring() + L"\" --llm \"" + (dir / widen(f[1].file)).wstring() + L"\" --vae \"" +
                (dir / widen(f[2].file)).wstring() + L"\" --sampling-method euler --backend \"te=cpu\"";
+    if (std::string(f[0].file).rfind("ideogram", 0) == 0)  // 1.1.027 : encodeur de texte (5 Go) sur le processeur, comme au banc
+        return L" --diffusion-model \"" + (dir / widen(f[0].file)).wstring() + L"\" --llm \"" + (dir / widen(f[1].file)).wstring() + L"\" --vae \"" +
+               (dir / widen(f[2].file)).wstring() + L"\" --backend \"te=cpu\"";
     return L" --diffusion-model \"" + (dir / widen(f[0].file)).wstring() + L"\" --llm \"" + (dir / widen(f[1].file)).wstring() + L"\" --vae \"" +
            (dir / widen(f[2].file)).wstring() + L"\"" + (f[0].file == std::string("z_image_turbo-Q4_0.gguf") ? L" --vae-tiling" : L"") + (f.size() > 3 ? L" --tokenizer \"" + (dir / widen(f[3].file)).wstring() + L"\"" : std::wstring());
 }

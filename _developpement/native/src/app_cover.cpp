@@ -40,6 +40,8 @@ bool App::image_engine_ready(std::string & why, std::string & label) {
 // 1.0.58 : FLUX.2 klein aussi : en 1344 × 768 sur 12 Go, la mémoire vidéo déborde sans cela (mesuré : 81 s par image contre 27 s).
 // 1.0.72 : Z-Image aussi : 60 s par image avec, 176 s sans.
 bool App::image_offload(const LocalImageModel & m) {
+    // 1.1.027 : Ideogram sur carte de 8 Go : poids en mémoire vive (même temps au banc ; pas essayé sur une vraie carte de 8 Go)
+    if (std::string(m.id) == "ideogram") return gpu_profile().gpu.vram <= 8.5 * 1024.0 * 1024 * 1024;
     return (std::string(m.id) == "moss" || std::string(m.id) == "klein" || std::string(m.id) == "zimage") && gpu_profile().gpu.vram <= 12.5 * 1024.0 * 1024 * 1024;
 }
 

@@ -1895,6 +1895,7 @@ void App::draw_model_licences() {
         { N_("Pochettes et clips"), "Z-Image Turbo, MOSS-Image, Iris-3B Turbo", "Apache 2.0", false },
         { N_("Pochettes et clips"), "Qwen-Image 2.1, Qwen-Image 2.1 Turbo", N_("licence Qwen (non commerciale d'après la fiche du modèle : à vérifier avant tout usage commercial)"), true },
         { N_("Pochettes et clips"), "FLUX.3 klein", N_("FLUX Kommunity : commercial seulement sous 5 M$ de revenus"), true },
+        { N_("Pochettes et clips"), "Ideogram 4.6 Dev", N_("Ideogram non commerciale : usage commercial permis sous 1 M$ de revenus annuels (filtrage et relecture du contenu demandés)"), true },
         { N_("Pochettes et clips"), "SDXL-Lightning", "CreativeML OpenRAIL++-M", false },
         { N_("IA de texte"), "Mistral Nemo, Mistral Small, Qwen 3, Qwen 2.5 (7B, 14B)", "Apache 2.0", false },
         { N_("IA de texte"), "Qwen 2.5 3B", "Qwen Research", true },

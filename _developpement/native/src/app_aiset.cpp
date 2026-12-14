@@ -270,6 +270,7 @@ void App::draw_ai_settings_inner() {
                 else if (std::string(m.id) == "iris") muted_wrapped(tr("Le plus rapide des modèles qui écrivent bien le texte dans l'image (titre, nom du groupe) : environ 14 s par image. Licence Apache 2.0."));
                 else if (std::string(m.id) == "qwenturbo") muted_wrapped(tr("Très bon rendu et texte bien écrit dans l'image (accents parfois approximatifs), environ 1 minute par image, 8,5 Go de mémoire vidéo. Licence Qwen : usage commercial à vérifier (tableau des licences dans Réglages › Système)."));
                 else if (std::string(m.id) == "qwen21") muted_wrapped(tr("Version complète de Qwen-Image 2.1 : rendu sobre et soigné, mais environ 3 fois plus lent que la version Turbo (2 min 40 par image). Même licence Qwen que la version Turbo."));
+                else if (std::string(m.id) == "ideogram") muted_wrapped(tr("Texte sans faute et vraie mise en page d'affiche : le choix pour les pochettes avec titre. Environ 1 minute par image (2 minutes en 1024 × 1024). Licence Ideogram : usage commercial permis sous 1 million de dollars de revenus annuels, contenu à relire avant de le publier."));
                 else if (std::string(m.id) == "sdxl") muted_wrapped(tr("Très rapide (≈ 17 s en 1344 × 768), beau rendu, mais suit moins fidèlement la description. Licence OpenRAIL++."));
                 else {
                     muted_wrapped(tr("Rendu le plus soigné, surtout pour le texte (titre, nom du groupe), mais environ 3 minutes par image."));
