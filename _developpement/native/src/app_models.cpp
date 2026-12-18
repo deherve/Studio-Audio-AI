@@ -1575,7 +1575,7 @@ std::vector<App::Advice> App::build_advice(std::string & rec_model, std::string 
     else if (vram >= 8) out.push_back({ 1, tr("Durée : 3 minutes au plus ; au-delà, la mémoire de la carte déborde et la génération ralentit fortement.") });
     else out.push_back({ 2, tr("Carte trop juste (moins de 8 Go) : 2 minutes au plus, débordement probable.") });
     out.push_back({ 0, trf("Solveur conseillé : %s.", solver_label(rec_solver)) });
-    if (g.vendor == GpuVendor::Amd) out.push_back({ 0, tr("Carte AMD : mode stable (FP32) conservé, indispensable sur les RX 6000.") });
+    if (g.vendor == GpuVendor::Amd) out.push_back({ 0, tr("Carte AMD : mode équilibré (10 à 30 % plus rapide que stable), à repasser en stable si un morceau grésille.") });
     else if (g.vendor == GpuVendor::Nvidia && !gpu_profile().cuda_installed) out.push_back({ 1, tr("Carte Nvidia : installez le moteur CUDA (dossier « outils\\moteur\\cuda »), souvent plus rapide que Vulkan.") });
     else if (g.vendor == GpuVendor::Nvidia) out.push_back({ 0, tr("Carte Nvidia : moteur CUDA installé.") });
     else out.push_back({ 1, tr("Carte Intel ou inconnue : non testée, gardez le mode stable.") });
@@ -1729,11 +1729,12 @@ void App::draw_gpu_profile() {
     ImGui::TextColored(P.muted, tr("Moteur utilisé : %s"), gp.cuda_active ? "CUDA (Nvidia)" : "Vulkan");
 
     // Compatibilité : mode stable (noyaux FP32) ou rapide (FP16). Pris en compte dès la génération suivante.
-    const char * compat_labels[] = { N_("Automatique"), N_("Stable (plus lent, sans grésillement)"), N_("Rapide (FP16)") };
+    const char * compat_labels[] = { N_("Automatique"), N_("Stable (plus lent, sans grésillement)"), N_("Rapide (FP16)"), N_("Équilibré (plus rapide, essayé sur RX 6700 XT)") };
     const char * compat_notes[]  = {
-        N_("Stable sur les cartes AMD et Intel, rapide sur les cartes Nvidia."),
-        N_("Impose les calculs en précision complète (FP32) : indispensable sur les cartes AMD RDNA2 (RX 6000), à essayer si un morceau grésille ou sature."),
+        N_("Équilibré sur les cartes AMD, rapide sur les cartes Nvidia, stable sur Intel."),
+        N_("Impose tous les calculs en précision complète (FP32) : le plus prudent, à choisir si un morceau grésille ou sature."),
         N_("Calculs en demi-précision : plus rapide, mais peut produire des grésillements sur certaines cartes AMD."),
+        N_("Impose la précision complète sauf pour le produit scalaire entier : environ 15 % plus vite que Stable sur RX 6700 XT, résultat identique d'un rendu à l'autre. Revenez à Stable si un morceau grésille."),
     };
     // Les deux listes commencent au même endroit : après le plus long des deux libellés.
     const float label_w = std::max(ImGui::CalcTextSize(tr("Compatibilité de la carte")).x, ImGui::CalcTextSize(tr("Moteur de calcul")).x) + 10 * g_dpi;
@@ -1744,7 +1745,7 @@ void App::draw_gpu_profile() {
     ImGui::SetNextItemWidth(320 * g_dpi);
     int c = gp.compat.load();
     if (ImGui::BeginCombo("##gpu_compat", tr(compat_labels[c]))) {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             if (ImGui::Selectable(tr(compat_labels[i]), c == i)) {
                 gp.compat           = i;
                 settings.gpu_compat = compat_to_string(i);
@@ -1755,7 +1756,7 @@ void App::draw_gpu_profile() {
         ImGui::EndCombo();
     }
     ImGui::SameLine(0, 10 * g_dpi);
-    ImGui::TextColored(P.muted, "%s", gp.stable() ? tr("→ mode stable") : tr("→ mode rapide"));
+    ImGui::TextColored(P.muted, "%s", gp.mode() == COMPAT_STABLE ? tr("→ mode stable") : gp.mode() == COMPAT_BALANCED ? tr("→ mode équilibré") : tr("→ mode rapide"));
     if (gp.cuda_active) muted_wrapped(tr("Avec le moteur CUDA, ce réglage n'a pas d'effet (il concerne le moteur Vulkan)."));
 
     // Moteur de calcul : Vulkan (toutes cartes) ou CUDA (Nvidia, si le dossier « moteur\cuda » ou l'ancien « moteur_cuda » est installé).

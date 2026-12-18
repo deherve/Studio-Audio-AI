@@ -24,3 +24,4 @@ BEGIN
         VALUE "Translation", 0x040C, 1200
     END
 END
+// 1.1.028

@@ -32,6 +32,7 @@ enum GpuCompat : int {
     COMPAT_AUTO   = 0,  // stable sur AMD et Intel, rapide sur Nvidia
     COMPAT_STABLE = 1,  // noyaux FP32 imposés (plus lent, sans grésillement)
     COMPAT_FAST   = 2,  // noyaux FP16 (plus rapide ; peut grésiller sur certaines cartes AMD)
+    COMPAT_BALANCED = 3,  // 1.1.028 : FP16 et MMVQ désactivés, produit scalaire entier actif (RX 6700 XT : ≈ 15 % plus rapide que stable)
 };
 // Réglage « Moteur de calcul ».
 enum GpuBackend : int {
@@ -52,8 +53,10 @@ struct GpuProfile {
     bool             cuda_installed = false;  // moteur CUDA présent à côté de l'application
     bool             cuda_active    = false;  // moteur CUDA utilisé pendant cette session (décidé au démarrage)
 
+    // Mode appliqué : COMPAT_STABLE, COMPAT_BALANCED ou COMPAT_FAST (le mode automatique choisit selon la marque).
+    int mode() const;
     // Vrai : on impose les noyaux FP32 au moteur Vulkan (variables GGML_VK_*).
-    bool stable() const;
+    bool stable() const { return mode() == COMPAT_STABLE; }
     // Vrai si les réglages demandent le moteur CUDA (pris en compte au prochain démarrage).
     bool want_cuda() const;
 };

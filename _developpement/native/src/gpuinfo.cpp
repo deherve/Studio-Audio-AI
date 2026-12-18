@@ -62,13 +62,13 @@ GpuProfile & gpu_profile() {
     return p;
 }
 
-bool GpuProfile::stable() const {
+int GpuProfile::mode() const {
     int c = compat.load();
-    if (c == COMPAT_STABLE) return true;
-    if (c == COMPAT_FAST) return false;
-    // Automatique : seules les cartes Nvidia passent en mode rapide. AMD a besoin des noyaux FP32
-    // (grésillements constatés sur RX 6700 XT) ; Intel et cartes inconnues : prudence.
-    return gpu.vendor != GpuVendor::Nvidia;
+    if (c != COMPAT_AUTO) return c;
+    // Automatique : Nvidia en mode rapide ; AMD en mode équilibré (le tout-FP16 grésille sur RX 6700 XT, mais seuls les noyaux
+    // FP16 et MMVQ posent problème : mesuré le 18/12/2026, rendu identique d'une fois sur l'autre) ; Intel et cartes inconnues : prudence.
+    if (gpu.vendor == GpuVendor::Nvidia) return COMPAT_FAST;
+    return gpu.vendor == GpuVendor::Amd ? COMPAT_BALANCED : COMPAT_STABLE;
 }
 
 bool GpuProfile::want_cuda() const {
@@ -82,11 +82,12 @@ bool GpuProfile::want_cuda() const {
 int compat_from_string(const std::string & s) {
     if (s == "stable") return COMPAT_STABLE;
     if (s == "fast") return COMPAT_FAST;
+    if (s == "balanced") return COMPAT_BALANCED;
     return COMPAT_AUTO;
 }
 
 const char * compat_to_string(int c) {
-    return c == COMPAT_STABLE ? "stable" : c == COMPAT_FAST ? "fast" : "auto";
+    return c == COMPAT_STABLE ? "stable" : c == COMPAT_FAST ? "fast" : c == COMPAT_BALANCED ? "balanced" : "auto";
 }
 
 int backend_from_string(const std::string & s) {
@@ -120,9 +121,10 @@ void apply_gpu_env() {
     // (FP16) et le produit scalaire entier de ggml (écart de 30 à 80 % du signal d'un rendu à l'autre) :
     // saturation, parasites, compositions ratées. Ces trois variables imposent les noyaux FP32.
     // Mode rapide : on les retire (nullptr) pour laisser ggml choisir les noyaux les plus rapides.
-    const wchar_t * v = gpu_profile().stable() ? L"1" : nullptr;
+    const int       m = gpu_profile().mode();
+    const wchar_t * v = m != COMPAT_FAST ? L"1" : nullptr;
     SetEnvironmentVariableW(L"GGML_VK_DISABLE_F16", v);
-    SetEnvironmentVariableW(L"GGML_VK_DISABLE_INTEGER_DOT_PRODUCT", v);
+    SetEnvironmentVariableW(L"GGML_VK_DISABLE_INTEGER_DOT_PRODUCT", m == COMPAT_STABLE ? L"1" : nullptr);
     SetEnvironmentVariableW(L"GGML_VK_DISABLE_MMVQ", v);
     // Limite d'utilisation de la carte : le moteur (modifié, patches\yue2cpp_gpu_limit.patch) fait une pause entre
     // deux pas de la phase audio, proportionnelle à la durée du pas (80 % : 0,25 × la durée du pas).

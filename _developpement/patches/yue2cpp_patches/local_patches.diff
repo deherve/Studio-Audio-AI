@@ -133,7 +133,7 @@ index 0000000..c634e27
 +    return true;
 +}
 diff --git a/src/nar.h b/src/nar.h
-index 2064af4..b8b3e60 100644
+index 68f1424..315bedb 100644
 --- a/src/nar.h
 +++ b/src/nar.h
 @@ -22,6 +22,7 @@
@@ -144,7 +144,15 @@ index 2064af4..b8b3e60 100644
  #include "qwen3-lm.h"
  #include "timer.h"
  
-@@ -299,10 +300,26 @@ static struct ggml_tensor * nar_build_attn(struct ggml_context * ctx,
+@@ -30,6 +31,7 @@
+ #include <cstdlib>
+ #include <cstring>
+ #include <string>
++#include <thread>
+ #include <vector>
+ 
+ #define YUE2_NAR_GRAPH_NODES 8192
+@@ -296,10 +298,26 @@ static struct ggml_tensor * nar_build_attn(struct ggml_context * ctx,
      struct ggml_tensor * v_full = ggml_concat(ctx, v_ar, v, 1);
  
      float                scale = 1.0f / sqrtf((float) D);
@@ -174,16 +182,36 @@ index 2064af4..b8b3e60 100644
      }
  
      attn = ggml_reshape_3d(ctx, attn, Nh * D, N, M);
-@@ -511,7 +528,7 @@ static void nar_dump_named(const Yue2NAR * n, const DebugDumper * dbg) {
+@@ -508,7 +526,27 @@ static void nar_dump_named(const Yue2NAR * n, const DebugDumper * dbg) {
      }
  }
  
 -// Midpoint flow matching solver, t walking from 1 down to 0.
++// Limite d'utilisation du GPU, Studio YuE2 : après chaque pas, pause proportionnelle à sa durée pour que la
++// carte travaille L % du temps. L est relu à chaque pas dans le fichier YUE2_GPU_LIMIT_FILE (écrit par
++// l'application), un changement de réglage s'applique donc au pas suivant. Sans variable : aucune pause.
++static void nar_gpu_limit_pause(double step_ms) {
++    static const char * limit_file = std::getenv("YUE2_GPU_LIMIT_FILE");
++    if (!limit_file) {
++        return;
++    }
++    int L = 100;
++    if (FILE * f = std::fopen(limit_file, "r")) {
++        if (std::fscanf(f, "%d", &L) != 1) {
++            L = 100;
++        }
++        std::fclose(f);
++    }
++    if (L >= 10 && L < 100) {
++        std::this_thread::sleep_for(std::chrono::milliseconds((long long) (step_ms * (100 - L) / L)));
++    }
++}
++
 +// Flow matching solver (midpoint, or ab2 which spends one velocity evaluation a step), t walking from 1 down to 0.
  // state [M, T_lat, latent_dim] holds the noise of every variation on entry
  // and the latents on exit. The dumper, when enabled, records the first
  // variation: the noise, the probes of the first evaluation, both velocities
-@@ -526,10 +543,12 @@ static bool nar_solve(Yue2NAR *            n,
+@@ -523,10 +561,12 @@ static bool nar_solve(Yue2NAR *            n,
                        int                  steps,
                        const DebugDumper *  dbg,
                        bool (*cancelled)(void *) = nullptr,
@@ -199,7 +227,7 @@ index 2064af4..b8b3e60 100644
      char               name[64];
  
      debug_dump_2d(dbg, "noise", state, T_lat, n->latent_dim);
-@@ -547,6 +566,30 @@ static bool nar_solve(Yue2NAR *            n,
+@@ -544,6 +584,34 @@ static bool nar_solve(Yue2NAR *            n,
          if (dbg->enabled && step == 0) {
              nar_dump_named(n, dbg);
          }
@@ -207,7 +235,9 @@ index 2064af4..b8b3e60 100644
 +            for (size_t i = 0; i < count; i++) {
 +                state[i] -= dt * first[i];
 +            }
-+            fprintf(stderr, "[NAR] Step %d/%d, %.0f ms\n", step + 1, steps, step_timer.ms());
++            double step_ms = step_timer.ms();
++            fprintf(stderr, "[NAR] Step %d/%d, %.0f ms\n", step + 1, steps, step_ms);
++            nar_gpu_limit_pause(step_ms);  // limite d'utilisation du GPU, Studio YuE2
 +            continue;
 +        }
 +        if (multistep && step > 0) {
@@ -224,13 +254,15 @@ index 2064af4..b8b3e60 100644
 +            }
 +            older.swap(previous);
 +            previous.swap(first);
-+            fprintf(stderr, "[NAR] Step %d/%d, %.0f ms\n", step + 1, steps, step_timer.ms());
++            double step_ms = step_timer.ms();
++            fprintf(stderr, "[NAR] Step %d/%d, %.0f ms\n", step + 1, steps, step_ms);
++            nar_gpu_limit_pause(step_ms);  // limite d'utilisation du GPU, Studio YuE2
 +            continue;
 +        }
          for (size_t i = 0; i < count; i++) {
              mid[i] = state[i] - first[i] * (dt * 0.5f);
          }
-@@ -557,6 +600,9 @@ static bool nar_solve(Yue2NAR *            n,
+@@ -554,18 +622,24 @@ static bool nar_solve(Yue2NAR *            n,
          for (size_t i = 0; i < count; i++) {
              state[i] -= second[i] * dt;
          }
@@ -240,7 +272,13 @@ index 2064af4..b8b3e60 100644
          snprintf(name, sizeof(name), "nar_step%d_first", step);
          debug_dump_2d(dbg, name, first.data(), T_lat, n->latent_dim);
          snprintf(name, sizeof(name), "nar_step%d_second", step);
-@@ -567,8 +613,9 @@ static bool nar_solve(Yue2NAR *            n,
+         debug_dump_2d(dbg, name, second.data(), T_lat, n->latent_dim);
+         snprintf(name, sizeof(name), "nar_step%d_xt", step);
+         debug_dump_2d(dbg, name, state, T_lat, n->latent_dim);
+-        fprintf(stderr, "[NAR] Step %d/%d, %.0f ms\n", step + 1, steps, step_timer.ms());
++        double step_ms = step_timer.ms();
++        fprintf(stderr, "[NAR] Step %d/%d, %.0f ms\n", step + 1, steps, step_ms);
++        nar_gpu_limit_pause(step_ms);  // limite d'utilisation du GPU, Studio YuE2
      }
      debug_dump_2d(dbg, "nar_x0", state, T_lat, n->latent_dim);
  
@@ -253,10 +291,10 @@ index 2064af4..b8b3e60 100644
  }
  
 diff --git a/src/pipeline.h b/src/pipeline.h
-index f5a2159..4424e8e 100644
+index 7a796d9..9e9f8c2 100644
 --- a/src/pipeline.h
 +++ b/src/pipeline.h
-@@ -427,6 +427,11 @@ static bool pipeline_generate(Yue2Pipeline *          p,
+@@ -429,6 +429,11 @@ static bool pipeline_generate(Yue2Pipeline *          p,
          fprintf(stderr, "[Pipeline] FATAL: cot must be full, melody or off\n");
          return false;
      }
@@ -268,7 +306,28 @@ index f5a2159..4424e8e 100644
      if (r.steps < 1 || r.lm_batch_size < 1 || r.synth_batch_size < 1) {
          fprintf(stderr, "[Pipeline] FATAL: steps and batch sizes must be positive\n");
          return false;
-@@ -671,7 +676,7 @@ static bool pipeline_generate(Yue2Pipeline *          p,
+@@ -511,11 +516,19 @@ static bool pipeline_generate(Yue2Pipeline *          p,
+             (size_t) B * M);
+ 
+     float                         guidance = r.cfg_scale < 0.0f ? yue2_default_guidance(cot) : r.cfg_scale;
++    // Balises négatives Studio YuE2 : sans échelle demandée, guidage à 1.5 ;
++    // une échelle de 1 exactement n'aurait aucun effet, le négatif serait ignoré
++    if (!r.negative_style.empty()) {
++        if (r.cfg_scale < 0.0f) {
++            guidance = 1.5f;
++        }
++        fprintf(stderr, "[Prompt] Negative tags: %s (CFG=%.2f)\n", r.negative_style.c_str(), (double) guidance);
++    }
+     std::vector<std::vector<int>> negatives;
+     if (guidance != 1.0f) {
+         negatives.resize(B);
+         for (int i = 0; i < B; i++) {
+-            negatives[i] = yue2_build_negative_ids(encode, cot, has_score ? &abc_ids[i] : nullptr);
++            negatives[i] = yue2_build_negative_ids(encode, cot, has_score ? &abc_ids[i] : nullptr, r.negative_style);
+         }
+     }
+ 
+@@ -672,7 +685,7 @@ static bool pipeline_generate(Yue2Pipeline *          p,
                         (*songs)[(size_t) i * M + j].latents.data() + (size_t) start * YUE2_LATENT_DIM,
                         span * sizeof(float));
              }
@@ -277,11 +336,39 @@ index f5a2159..4424e8e 100644
                  return false;
              }
              for (int j = 0; j < M; j++) {
+diff --git a/src/prompt.h b/src/prompt.h
+index 6f11f42..c27b465 100644
+--- a/src/prompt.h
++++ b/src/prompt.h
+@@ -109,11 +109,21 @@ static std::vector<int> yue2_build_prompt_ids(Tokenize                 bpe_encod
+ // Assembles the unconditional token stream: the instruction alone, then the
+ // same score. In off mode the score slot is absent entirely, unlike the
+ // conditional stream which carries an empty one.
++// Balises négatives Studio YuE2 : un negative_style non vide ajoute un bloc
++// [Tags] après l'instruction, écrit comme dans le flux positif ; vide, le flux
++// reste celui du protocole.
+ template <typename Tokenize>
+-static std::vector<int> yue2_build_negative_ids(Tokenize bpe_encode, Yue2Cot cot, const std::vector<int> * abc_ids) {
++static std::vector<int> yue2_build_negative_ids(Tokenize                 bpe_encode,
++                                                Yue2Cot                  cot,
++                                                const std::vector<int> * abc_ids,
++                                                const std::string &      negative_style = std::string()) {
+     std::vector<int> ids;
+     ids.push_back(YUE2_EOD);
+-    for (int id : bpe_encode(std::string(yue2_instruction(cot)))) {
++    std::string text = yue2_instruction(cot);
++    if (!negative_style.empty()) {
++        text += "\n[Tags]\n" + negative_style + "\n";
++    }
++    for (int id : bpe_encode(text)) {
+         ids.push_back(id);
+     }
+     if (cot == YUE2_COT_OFF) {
 diff --git a/src/qwen3-lm.h b/src/qwen3-lm.h
-index fa28852..71aea51 100644
+index dc643a0..e6d4e1b 100644
 --- a/src/qwen3-lm.h
 +++ b/src/qwen3-lm.h
-@@ -466,10 +466,25 @@ static struct ggml_tensor * qw3lm_build_attn(struct ggml_context * ctx,
+@@ -441,10 +441,25 @@ static struct ggml_tensor * qw3lm_build_attn(struct ggml_context * ctx,
  
      // Attention (flash or F32 manual fallback)
      float                scale = 1.0f / sqrtf((float) D);
@@ -311,10 +398,10 @@ index fa28852..71aea51 100644
  
      // Reshape: [D, Nh, S] -> [Nh*D, S]
 diff --git a/src/request.cpp b/src/request.cpp
-index ad6c564..a9b9a78 100644
+index ad6c564..4e4586c 100644
 --- a/src/request.cpp
 +++ b/src/request.cpp
-@@ -25,6 +25,7 @@ void request_init(Yue2Request * r) {
+@@ -25,10 +25,12 @@ void request_init(Yue2Request * r) {
      r->lm_seed          = -1;
      r->seed             = -1;
      r->steps            = 32;
@@ -322,7 +409,23 @@ index ad6c564..a9b9a78 100644
      r->lm_batch_size    = 1;
      r->synth_batch_size = 1;
      r->peak_clip        = 10;
-@@ -146,6 +147,9 @@ static void request_parse_obj(yyjson_val * obj, Yue2Request * r) {
+     r->cfg_scale        = -1.0f;
++    r->negative_style   = "";  // balises négatives Studio YuE2
+     r->semantic_tokens  = "";
+ 
+     r->abc_sampling      = YUE2_ABC_SAMPLING;
+@@ -122,6 +124,10 @@ static void request_parse_obj(yyjson_val * obj, Yue2Request * r) {
+     if ((v = yyjson_obj_get(obj, "style")) && yyjson_is_str(v)) {
+         r->style = yy_str(v);
+     }
++    // balises négatives Studio YuE2
++    if ((v = yyjson_obj_get(obj, "negative_style")) && yyjson_is_str(v)) {
++        r->negative_style = yy_str(v);
++    }
+     if ((v = yyjson_obj_get(obj, "lyrics")) && yyjson_is_str(v)) {
+         r->lyrics = yy_str(v);
+     }
+@@ -146,6 +152,9 @@ static void request_parse_obj(yyjson_val * obj, Yue2Request * r) {
      if ((v = yyjson_obj_get(obj, "steps")) && yyjson_is_int(v)) {
          r->steps = yyjson_get_int(v);
      }
@@ -332,7 +435,7 @@ index ad6c564..a9b9a78 100644
      if ((v = yyjson_obj_get(obj, "lm_batch_size")) && yyjson_is_int(v)) {
          r->lm_batch_size = yyjson_get_int(v);
      }
-@@ -258,6 +262,9 @@ std::string request_to_json(const Yue2Request * r, bool sparse) {
+@@ -258,6 +267,9 @@ std::string request_to_json(const Yue2Request * r, bool sparse) {
      if (!sparse || r->steps != d.steps) {
          yyjson_mut_obj_add_int(doc, root, "steps", r->steps);
      }
@@ -342,8 +445,19 @@ index ad6c564..a9b9a78 100644
      if (!sparse || r->lm_batch_size != d.lm_batch_size) {
          yyjson_mut_obj_add_int(doc, root, "lm_batch_size", r->lm_batch_size);
      }
+@@ -272,6 +284,10 @@ std::string request_to_json(const Yue2Request * r, bool sparse) {
+     if (!sparse || r->cfg_scale != d.cfg_scale) {
+         yyjson_mut_obj_add_real(doc, root, "cfg_scale", r->cfg_scale);
+     }
++    // balises négatives Studio YuE2 : gardées pour le rejeu
++    if (!sparse || r->negative_style != d.negative_style) {
++        yyjson_mut_obj_add_strncpy(doc, root, "negative_style", r->negative_style.c_str(), r->negative_style.size());
++    }
+     if (!sparse || r->output_format != d.output_format) {
+         yyjson_mut_obj_add_strncpy(doc, root, "output_format", r->output_format.c_str(), r->output_format.size());
+     }
 diff --git a/src/request.h b/src/request.h
-index c508f5b..d2acaa3 100644
+index c508f5b..42ac6da 100644
 --- a/src/request.h
 +++ b/src/request.h
 @@ -40,7 +40,12 @@ struct Yue2Request {
@@ -360,8 +474,20 @@ index c508f5b..d2acaa3 100644
  
      // batching: number of songs generated from this prompt. Song i draws
      // its tokens with lm_seed + i, consecutive seeds.
+@@ -66,6 +71,11 @@ struct Yue2Request {
+     // scale of exactly 1.0 keeps a single branch.
+     float cfg_scale;  // -1
+ 
++    // balises négatives Studio YuE2 : tags placés dans le flux non conditionnel
++    // pour que le guidage éloigne le morceau de ce style. Non vide active le
++    // guidage (1.5 si cfg_scale est laissé à -1).
++    std::string negative_style;  // ""
++
+     // output normalization percentile control, the peak being the
+     // 1 - peak_clip / 1e6 percentile of the absolute signal
+     int peak_clip;  // 10
 diff --git a/tools/yue-synth.cpp b/tools/yue-synth.cpp
-index 27ab67b..f2a1925 100644
+index eea1ecf..d868da8 100644
 --- a/tools/yue-synth.cpp
 +++ b/tools/yue-synth.cpp
 @@ -49,6 +49,7 @@ static void print_usage(const char * prog) {
