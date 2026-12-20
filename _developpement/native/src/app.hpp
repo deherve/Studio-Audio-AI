@@ -2306,8 +2306,13 @@ inline void check_driver_update(std::shared_ptr<DriverUpdate> up, std::string in
 }
 
 // Modèles principaux proposés dans les Réglages (fichiers de Serveurperso/YuE2-GGUF).
-inline const char * MODEL_FILES_KNOWN[] = { "YuE2-3B-Q8_0.gguf", "YuE2-3B-Q6_K.gguf", "YuE2-3B-Q5_K_M.gguf" };
+inline const char * MODEL_FILES_KNOWN[] = { "YuE2-3B-Q8_0.gguf", "YuE2-3B-Q6_K.gguf", "YuE2-3B-Q5_K_M.gguf", "YuE2-RS-FTW-4.6B-Q8_0.gguf", "YuE2-RS-FTW-4.6B-Q6_K.gguf" };
 inline const char * MODEL_BASE_URL      = "https://huggingface.co/Serveurperso/YuE2-GGUF/resolve/main/";
+// 1.1.029 : YuE2-RS-FTW-4.6B (v2, 13/12/2026, goldhub / Ruach Studio, CC BY-NC-SA 4.0) : dépôt à part.
+inline std::string model_url(const std::string & file) {
+    return file.rfind("YuE2-RS-FTW-", 0) == 0 ? "https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B_v2/resolve/main/" + file
+                                              : std::string(MODEL_BASE_URL) + file;
+}
 
 // Adresse « dernière version » d'un fichier de LoRA du catalogue : la révision figée (/resolve/<sha>/) devient « main ».
 inline std::string latest_url(const std::string & pinned) {
@@ -2614,7 +2619,7 @@ struct App {
     bool model_update_available(const std::string & file);
     bool lora_update_available(const LoraEntry & e);
     void start_update_check();
-    void start_model_update(const std::string & file);
+    void start_model_update(const std::string & file, unsigned long long bytes = 0);
     void start_lora_update(const LoraEntry & e);
     void update_downloads();
     void start_lora_download(const LoraEntry & e);

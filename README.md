@@ -27,7 +27,7 @@
 - "Style to avoid" (negative tags), style presets, personal song structures, shareable `.yue2pack` style packs.
 - LoRA support: a catalogue of 40 downloadable LoRA, plus your own (trigger words added automatically).
 - Covers: re-sing an existing audio file in another style; analysis of a track (genres, tempo, key, lyrics with Whisper, online lyrics lookup).
-- Generation queue with pause, several versions, fixed or random seed, choice of quantisation (Q8_0, Q6_K, Q5_K_M) and solver (speed / precision).
+- Generation queue with pause, several versions, fixed or random seed, choice of quantisation (Q8_0, Q6_K, Q5_K_M) and solver (speed / precision). Optional deeper model **YuE2-RS-FTW-4.6B** (v2, 38 layers, about 35% slower, no LoRA, downloaded from the Settings).
 
 **Compose with AI**
 - An AI writes a whole track (title, style, lyrics) or a **whole album of 1 to 50 tracks** in one go, from a theme, a mood and an influence.
@@ -104,6 +104,7 @@ Thank you for your support!
 | Component | Licence |
 |---|---|
 | YuE2-3B models (music) | CC BY-NC 4.0 (non-commercial) |
+| YuE2-RS-FTW-4.6B (optional music model, Ruach Studio) | CC BY-NC-SA 4.0 (non-commercial) |
 | Essentia models (audio analysis) | CC BY-NC-SA 4.0 (non-commercial) |
 | MERT-v2, SheetSage2 (covers, scores) | CC BY-NC 4.0 (non-commercial) |
 | LoRA from the catalogue | each LoRA has its own licence, often non-commercial |
@@ -137,7 +138,7 @@ Models are downloaded from their official Hugging Face pages; check each model's
 - « Style à éviter » (balises négatives), préréglages de style, structures personnelles, packs de styles `.yue2pack` à partager.
 - LoRA : catalogue de 40 LoRA téléchargeables, plus les vôtres (mot déclencheur ajouté automatiquement).
 - Reprises : rechanter un fichier audio existant dans un autre style ; analyse d'un morceau (genres, tempo, tonalité, paroles avec Whisper, recherche des paroles sur Internet).
-- File de génération avec pause, plusieurs versions, graine fixe ou aléatoire, choix de la quantification (Q8_0, Q6_K, Q5_K_M) et du solveur (vitesse / précision).
+- File de génération avec pause, plusieurs versions, graine fixe ou aléatoire, choix de la quantification (Q8_0, Q6_K, Q5_K_M) et du solveur (vitesse / précision). Modèle facultatif plus profond **YuE2-RS-FTW-4.6B** (v2, 38 couches, environ 35 % plus lent, sans LoRA, téléchargé depuis les Réglages).
 
 **Composer avec l'IA**
 - Une IA écrit un morceau complet (titre, style, paroles) ou **un album entier de 1 à 50 morceaux** d'un coup, d'après un thème, une ambiance et une influence.
@@ -212,6 +213,7 @@ Merci pour votre soutien !
 | Composant | Licence |
 |---|---|
 | Modèles YuE2-3B (musique) | CC BY-NC 4.0 (non commercial) |
+| YuE2-RS-FTW-4.6B (modèle de musique facultatif, Ruach Studio) | CC BY-NC-SA 4.0 (non commercial) |
 | Modèles Essentia (analyse audio) | CC BY-NC-SA 4.0 (non commercial) |
 | MERT-v2, SheetSage2 (reprises, partitions) | CC BY-NC 4.0 (non commercial) |
 | LoRA du catalogue | chaque LoRA a sa licence, souvent non commerciale |

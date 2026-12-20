@@ -610,13 +610,17 @@ static void add_negative(yyjson_mut_doc * doc, yyjson_mut_val * o, const Song & 
     yyjson_mut_obj_add_real(doc, o, "cfg_scale", std::clamp(s.negative_scale, 1.05, 4.0));
 }
 
+// 1.1.029 : YuE2-RS-FTW-4.6B a 38 couches (le 3B : 28) ; les LoRA, écrites par numéro de couche pour le 3B, ne s'y appliquent pas.
+static bool no_lora_model(const std::string & model) { return model.rfind("YuE2-RS-FTW-", 0) == 0; }
+
 // Requête yue2.cpp d'un nouveau morceau (ou d'une reprise, qui y ajoute sa partition).
 static yyjson_mut_doc * new_request(const Song & s, bool & uses_adapter) {
     std::string lyrics = s.lyrics, style = s.style;
+    const bool  lora_ok = !no_lora_model(s.model);
     uses_adapter       = false;
     if (s.instrumental) {
         lyrics = structure_only(s.lyrics);
-        if (s.instrumental_lora) {
+        if (s.instrumental_lora && lora_ok) {
             uses_adapter = true;
         } else {
             std::string lower = style;
@@ -659,10 +663,10 @@ static yyjson_mut_doc * new_request(const Song & s, bool & uses_adapter) {
         yyjson_mut_obj_add_str(doc, o, "solver", sp.engine);
         yyjson_mut_obj_add_int(doc, o, "steps", sp.steps);
     }
-    uses_adapter = uses_adapter || !s.adapters.empty();
+    uses_adapter = uses_adapter || (lora_ok && !s.adapters.empty());
     if (uses_adapter) {
         yyjson_mut_val * arr = yyjson_mut_obj_add_arr(doc, o, "adapters");
-        if (s.instrumental && s.instrumental_lora) {
+        if (s.instrumental && s.instrumental_lora && lora_ok) {
             yyjson_mut_val * a = yyjson_mut_arr_add_obj(doc, arr);
             yyjson_mut_obj_add_str(doc, a, "name", INSTRUMENTAL_LORA);
             yyjson_mut_obj_add_real(doc, a, "scale", 1.0);
@@ -1193,7 +1197,7 @@ std::vector<std::string> Paths::list_models() const {
     std::error_code                                ec;
     for (const auto & e : fs::directory_iterator(gguf_dir, ec)) {
         std::string name = narrow(e.path().filename().wstring());
-        if (name.rfind("YuE2-3B-", 0) == 0 && e.path().extension() == ".gguf") {
+        if ((name.rfind("YuE2-3B-", 0) == 0 || name.rfind("YuE2-RS-FTW-", 0) == 0) && e.path().extension() == ".gguf") {
             found.push_back({ e.file_size(ec), name });
         }
     }
@@ -2295,7 +2299,10 @@ void Studio::generate(const std::string & id) {
             write_file_atomic(folder / "score.abc", song.abc.data(), song.abc.size());
         }
     }
-    if (adapter) adapter = drop_missing_adapters(doc, paths_.adapters);  // LoRA supprimées : plus réclamées (1.0.29)
+    if (no_lora_model(song.model)) {  // reprises et suites : la requête du parent peut porter des LoRA du 3B
+        yyjson_mut_obj_remove_key(yyjson_mut_doc_get_root(doc), "adapters");
+        adapter = false;
+    } else if (adapter) adapter = drop_missing_adapters(doc, paths_.adapters);  // LoRA supprimées : plus réclamées (1.0.29)
     std::string request = write_doc(doc);
     yyjson_mut_doc_free(doc);
     write_file_atomic(folder / "request.json", request.data(), request.size());

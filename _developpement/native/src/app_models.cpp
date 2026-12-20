@@ -851,7 +851,7 @@ void App::start_update_check() {
     scan_loras(true);
     std::vector<std::pair<std::string, std::string>> items;
     for (const char * f : MODEL_FILES_KNOWN) {
-        if (model_local_size(f) > 0) items.push_back({ f, std::string(MODEL_BASE_URL) + f });
+        if (model_local_size(f) > 0) items.push_back({ f, model_url(f) });
     }
     for (const LoraEntry & e : LORA_CATALOG) {
         if (!lora_installed(e)) continue;
@@ -866,8 +866,8 @@ void App::start_update_check() {
     if (!items.empty()) std::thread(check_remote_sizes, remote, items).detach();
 }
 
-void App::start_model_update(const std::string & file) {
-    std::vector<DlFile> files = { { std::string(MODEL_BASE_URL) + file, file, remote->get(file) } };
+void App::start_model_update(const std::string & file, unsigned long long bytes) {
+    std::vector<DlFile> files = { { model_url(file), file, remote->get(file) ? remote->get(file) : bytes } };
     auto job = downloader.start("model:" + file, model_label(file), studio->paths().gguf_dir, files);
     if (std::find(tracked_downloads.begin(), tracked_downloads.end(), job) == tracked_downloads.end()) tracked_downloads.push_back(job);
     announced_downloads.erase(std::remove(announced_downloads.begin(), announced_downloads.end(), job.get()), announced_downloads.end());
@@ -1529,6 +1529,10 @@ std::string App::model_label(const std::string & file) {
     if (file.empty()) return "Q8_0";
     std::string s = file;
     if (s.rfind("YuE2-3B-", 0) == 0) s = s.substr(8);
+    else if (s.rfind("YuE2-RS-FTW-", 0) == 0) {  // « FTW 4.6B Q6_K »
+        s = "FTW " + s.substr(12);
+        std::replace(s.begin(), s.end(), '-', ' ');
+    }
     if (s.size() > 5 && s.compare(s.size() - 5, 5, ".gguf") == 0) s.resize(s.size() - 5);
     return s;
 }
@@ -1889,6 +1893,7 @@ void App::draw_model_licences() {
     struct Row { const char * use; const char * models; const char * licence; bool nc; };
     const Row rows[] = {
         { N_("Musique"), "YuE2-3B, YuE2-Vae", "CC BY-NC 4.0", true },
+        { N_("Musique"), "YuE2-RS-FTW-4.6B", "CC BY-NC-SA 4.0", true },
         { N_("Reprises et partitions"), "MERT-v2-FullSong, SheetSage2", "CC BY-NC 4.0", true },
         { N_("Analyse audio"), "Essentia (MTG)", "CC BY-NC-SA 4.0", true },
         { N_("LoRA"), "—", N_("licence propre à chaque LoRA (voir sa page)"), false },

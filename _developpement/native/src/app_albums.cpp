@@ -1205,15 +1205,17 @@ void App::draw_settings_body(bool page) {
     draw_model_combo("##modele_defaut", 260 * g_dpi, true);
     muted_wrapped(tr("Modèle par défaut au démarrage. Aux essais, les trois quantifications vont aussi vite l'une que l'autre ; Q6_K et Q5_K_M économisent seulement 0,3 à 0,4 Go de mémoire vidéo au pic. Le choix rapide de la barre du haut s'applique aux prochains morceaux ; chaque morceau retient le modèle qui l'a produit."));
     {
-        struct Quant { const char * file; const char * label; const char * size; const char * note; };
+        struct Quant { const char * file; const char * label; const char * size; const char * note; unsigned long long bytes; };
         static const Quant quants[] = {
-            { "YuE2-3B-Q8_0.gguf", "Q8_0", N_("3,81 Go"), N_("qualité maximale (presque sans perte)") },
-            { "YuE2-3B-Q6_K.gguf", "Q6_K", N_("2,94 Go"), N_("recommandé : qualité jugée équivalente, plus léger") },
-            { "YuE2-3B-Q5_K_M.gguf", "Q5_K_M", N_("2,62 Go"), N_("le plus léger") },
+            { "YuE2-3B-Q8_0.gguf", "Q8_0", N_("3,81 Go"), N_("qualité maximale (presque sans perte)"), 0 },
+            { "YuE2-3B-Q6_K.gguf", "Q6_K", N_("2,94 Go"), N_("recommandé : qualité jugée équivalente, plus léger"), 0 },
+            { "YuE2-3B-Q5_K_M.gguf", "Q5_K_M", N_("2,62 Go"), N_("le plus léger"), 0 },
+            { "YuE2-RS-FTW-4.6B-Q6_K.gguf", "FTW 4.6B Q6_K", N_("3,77 Go"), N_("38 couches : ≈ 35 % plus lent, sans LoRA, non commercial"), 3769449824ull },
+            { "YuE2-RS-FTW-4.6B-Q8_0.gguf", "FTW 4.6B Q8_0", N_("4,88 Go"), N_("comme ci-dessus, qualité maximale ; cartes de 16 Go conseillées"), 4880144736ull },
         };
         ImGuiTableFlags tf = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp;
         if (ImGui::BeginTable("##quants", 5, tf)) {
-            ImGui::TableSetupColumn(tr("Modèle"), ImGuiTableColumnFlags_WidthFixed, 80 * g_dpi);
+            ImGui::TableSetupColumn(tr("Modèle"), ImGuiTableColumnFlags_WidthFixed, 120 * g_dpi);
             ImGui::TableSetupColumn(tr("Taille"), ImGuiTableColumnFlags_WidthFixed, 70 * g_dpi);
             ImGui::TableSetupColumn(tr("Remarque"), ImGuiTableColumnFlags_WidthStretch);
             ImGui::TableSetupColumn(tr("Téléchargement"), ImGuiTableColumnFlags_WidthFixed, 200 * g_dpi);
@@ -1256,12 +1258,16 @@ void App::draw_settings_body(bool page) {
                 } else {
                     ImGui::PushID(q.file);
                     if (ImGui::SmallButton(tr("Télécharger ↗"))) {
-                        std::wstring url = L"https://huggingface.co/Serveurperso/YuE2-GGUF/resolve/main/" + widen(q.file);
-                        ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+                        if (q.bytes) start_model_update(q.file, q.bytes);  // 1.1.029 : téléchargement dans le Studio (FTW 4.6B)
+                        else {
+                            std::wstring url = widen(model_url(q.file));
+                            ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+                        }
                     }
                     ImGui::PopID();
                     if (ImGui::IsItemHovered()) {
-                        ImGui::SetTooltip(tr("Ouvre le téléchargement dans le navigateur (Hugging Face).\nPlacez ensuite le fichier dans :\n%s"), narrow(studio->paths().gguf_dir.wstring()).c_str());
+                        ImGui::SetTooltip(q.bytes ? tr("Télécharge le modèle depuis Hugging Face dans :\n%s") : tr("Ouvre le téléchargement dans le navigateur (Hugging Face).\nPlacez ensuite le fichier dans :\n%s"),
+                                          narrow(studio->paths().gguf_dir.wstring()).c_str());
                     }
                 }
                 ImGui::TableSetColumnIndex(4);
