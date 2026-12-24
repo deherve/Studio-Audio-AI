@@ -1473,6 +1473,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
 
     if (library_watch != INVALID_HANDLE_VALUE) FindCloseChangeNotification(library_watch);
     if (app.form.dirty) save_draft(app.form, app.draft_path);
+    app.lang_stop = true;  // 1.1.030 : fils détachés (langues, tonalité) prévenus avant la fermeture
+    if (app.key_job) app.key_job->cancel = true;
     for (auto & j : app.jobs) j->stop();
     app.jobs.clear();
     app.player.close();

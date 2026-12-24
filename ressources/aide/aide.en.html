@@ -80,7 +80,7 @@ figcaption{font-size:13px;color:var(--muted);margin-top:5px}
 <div class="grid">
   <div class="card"><h4>Complete creation</h4><p>Songs (sung lyrics) or instrumentals, up to 6 minutes, in English (best supported) or about ten other languages (French, Spanish, Italian, German, Portuguese, Japanese, Korean, Mandarin, Cantonese).</p></div>
   <div class="card"><h4>Fast</h4><p>The AB2 / AB3 solvers halve (or better) the longest phase: a 3-minute track is generated in about 3 minutes on an RX 6700 XT.</p></div>
-  <div class="card"><h4>Customizable</h4><p>40 downloadable LoRA (French chanson, raspy rock, voices, instruments…), 3 model quantizations, 4 themes, several layouts.</p></div>
+  <div class="card"><h4>Customizable</h4><p>40 downloadable LoRA (French chanson, raspy rock, voices, instruments…), 3 model quantizations, 7 themes, several layouts.</p></div>
   <div class="card"><h4>A real library</h4><p>Albums, covers, approval, filters, FLAC/MP3/WAV export with tags and embedded cover, individual videos.</p></div>
   <div class="card"><h4>Reliable</h4><p>Queue with pause and resume, automatic pause while you game, graphics card health test, video memory dials.</p></div>
   <div class="card"><h4>Portable</h4><p>A single self-contained folder (engine, ffmpeg and help included); the models are downloaded on first launch.</p></div>
@@ -289,7 +289,7 @@ figcaption{font-size:13px;color:var(--muted);margin-top:5px}
 <li>The form's LoRA block shows <b>one card per installed LoRA</b>: checkbox, name, type (Style, Artist, Instrument, Slider, Compos., Custom), a two-line description and, once ticked, a <b>strength</b> slider (1.0 = generally recommended setting).</li>
 <li>They are <b>stackable</b>: tick as many as you like, each with its own strength.</li>
 <li>A LoRA that has a <b>trigger word</b> (e.g. <code>chnsn</code>, <code>grvl</code>, <code>jpstyle26</code>) adds it automatically at the start of the style when you tick it, and removes it when you untick it.</li>
-<li>The choice is remembered with each track (visible on its card), and reused by recomposition, re-render and “Reuse”.</li>
+<li>The choice is remembered with each track (visible on its card), and reused by “New version (same lyrics)”, “Redo the sound” and “Edit and resend…”.</li>
 <li>The instrumental LoRA does not appear here: it is tied to Instrumental mode.</li>
 </ul>
 <h3>Downloading LoRA</h3>
@@ -342,7 +342,7 @@ figcaption{font-size:13px;color:var(--muted);margin-top:5px}
 <tr><td><span class="pill wn">Paused</span></td><td>Will not start until you start it. Actions: ▶ Start, Cancel.</td></tr>
 <tr><td><span class="pill">Running</span></td><td>Progress bar with the stage (“Audio synthesis 12/32”), the elapsed time and the estimated time left. Actions: ⏸ Pause, Cancel.</td></tr>
 <tr><td><span class="pill ok">Done</span></td><td>The track is in the library (see below).</td></tr>
-<tr><td><span class="pill">Interrupted / Cancelled / Error</span></td><td>Actions: ↻ Retry (same settings), Reuse, Delete.</td></tr>
+<tr><td><span class="pill">Interrupted / Cancelled / Error</span></td><td>Actions: ↻ Retry (same settings), Edit and resend…, Delete.</td></tr>
 </table>
 <h3 id="verif-vram">Video memory check</h3>
 <p>Before adding a song to the queue, the app estimates the video memory needed (model size + about 4 GB of working memory + a little more for long songs) and compares it with the card's free memory. If it is not enough, the <b>“Not enough video memory”</b> window shows the programs using the card (browsers, games, video editors…), from the most to the least demanding. Close them, then choose <b>Generate anyway</b>, or <b>Add paused</b> to start later; <b>Task Manager</b> opens it directly. Windows cannot force other programs to release their memory: they must be closed. The check is skipped when a generation is already running.</p>
@@ -416,14 +416,14 @@ figcaption{font-size:13px;color:var(--muted);margin-top:5px}
 <tr><td><b>Folder</b></td><td>Opens the track's folder in Explorer.</td></tr>
 <tr><td><b>Video</b></td><td>Creates the track's YouTube / TikTok videos (see <a href="#videos">Videos</a>).</td></tr>
 <tr><td><b>Edit</b></td><td>Title, band or singer, album, track number <i>and cover</i>. The FLAC and MP3 tags are updated without re-encoding.</td></tr>
-<tr><td><b>Re-render</b></td><td>Keeps the <i>composition</i> (melody, lyrics, structure) and only redoes the audio synthesis. The choice: “Keep the same seed” (render almost identical to the original, without the clipping of old versions) or “Take a random seed” (new variation of timbre and mix). Requires the track's <code>audio.json</code> file.</td></tr>
-<tr><td><b>Recompose</b></td><td>New composition with the same style and lyrics (new seed): the only way to fix a faulty composition, which a re-render merely resynthesizes.</td></tr>
+<tr><td><b>Redo the sound (same composition)…</b> (Actions ▾ menu)</td><td>Keeps the <i>composition</i> (melody, lyrics, structure) and only redoes the audio synthesis. The choice: “Keep the same seed” (render almost identical to the original, without the clipping of old versions) or “Take a random seed” (new variation of timbre and mix). Requires the track's <code>audio.json</code> file.</td></tr>
+<tr><td><b>New version (same lyrics)</b></td><td>New composition with the same style and lyrics (new seed): the only way to fix a faulty composition, which a re-render merely resynthesizes.</td></tr>
 <tr><td><b>Extend</b></td><td>Creates a <i>new</i> track that picks up this one and continues it: name, added duration (60 s by default) and structure of the continuation. The total duration remains limited to 6 minutes (button grayed out beyond 340 s).</td></tr>
-<tr><td><b>Reuse</b></td><td>Reloads the track's style, lyrics, LoRA and settings into the form.</td></tr>
+<tr><td><b>Edit and resend…</b></td><td>Reloads the track's style, lyrics, LoRA and settings into the form.</td></tr>
 <tr><td><b>Delete</b></td><td>After confirmation, sends the track's folder to the <b>Windows recycle bin</b>: it can be restored from there (right click › Restore), unless you empty the bin. Not possible while the track is queued or running.</td></tr>
 </table>
 <figure><img src="img/en/modifier.jpg" alt="Edit the track window"><figcaption>“Edit”: title, band, album, track and cover.</figcaption></figure>
-<div class="box tip"><b class="t">Crackling?</b>If a track crackles or saturates, use <b>Recompose</b> (new composition). A re-render keeps its composition. If the problem comes back on several tracks, run the <a href="#sante">health test</a>.</div>
+<div class="box tip"><b class="t">Crackling?</b>If a track crackles or saturates, use <b>New version (same lyrics)</b> (new composition). “Redo the sound” keeps its composition. If the problem comes back on several tracks, run the <a href="#sante">health test</a>.</div>
 </section>
 
 <section id="albums">
@@ -682,6 +682,7 @@ figcaption{font-size:13px;color:var(--muted);margin-top:5px}
 <table>
 <tr><th>Date</th><th>Change</th></tr>
 <tr><td>21 Dec 2026 (1.1.029)</td><td><b>New music model: YuE2-RS-FTW-4.6B (v2)</b> (Settings › Generation, “Download” button: 3.77 GB in Q6_K, 4.88 GB in Q8_0). It is YuE2-3B with 10 layers added (38 instead of 28), published by Ruach Studio (Hugging Face, goldhub). Measured on a Radeon RX 6700 XT 12 GB: about 36% slower than 3B Q6_K (0.75 s of compute per second of music instead of 0.55) and 10 GB of video memory at peak instead of 7.7 GB; very long tracks may overflow a 12 GB card. LoRA files (including the instrumental one) are written for the 28 layers of the 3B: they are ignored with this model. CC BY-NC-SA 4.0 licence: non-commercial use (row added to the licence table).</td></tr>
+<tr><td>24 Dec 2026 (1.1.030)</td><td><b>Fixes after a code review by a panel of experts</b>: (1) a track's sheet (<code>meta.json</code>) is never replaced by an empty file if writing fails; (2) settings and API keys are written to a draft file that then replaces the old one (a power cut no longer empties them); (3) closing the Studio during a video can no longer crash it; (4) with only the FTW 4.6B model (no 3B), the Studio starts normally; (5) score recognition and the key check wait for the graphics card like other jobs (no more “graph alloc failed” during a generation); (6) “Delete all” then a track re-created with the same title: the track stays cancellable and deletable; (7) shutdown: the language and key checks are told to stop first. Also: Windows reserved names COM4 to COM9 and LPT4 to LPT9 avoided in folder names, 3 tries when an antivirus holds <code>meta.json</code>, known-files cache raised to 65,536 entries, help corrected (7 themes, button names). The sound does not change.</td></tr>
 <tr><td>18 Dec 2026 (1.1.028)</td><td><b>Faster music on AMD cards</b>: new “Balanced” mode (Settings › System › Card compatibility), chosen automatically on AMD. Only the FP16 and MMVQ kernels stay disabled; the integer dot product, which was the cause of the slowness but not of the crackling, is active again. Measured on a Radeon RX 6700 XT: 15% (90 s instrumental) to 30% (40 s song) less time, identical result from one render to the next, A/B listening found no difference. Music engine (yue2.cpp) updated to the 17 Dec 2026 version (about 2% more). Switch back to “Stable” in Settings if a track crackles.</td></tr>
 <tr><td>13 Dec 2026 (1.1.027)</td><td><b>New local image model: Ideogram 4.6 Dev</b> (Settings › AI › Covers, also used for clips). Error-free text and poster layout. Measured on a Radeon RX 6700 XT 12 GB: 57 s at 768 × 768 or 1024 × 576, 110 s at 1024 × 1024, about 6 GB of video memory; 11 GB to download. Ideogram licence: commercial use allowed below 1 million dollars of annual revenue; review content before publishing. Image engine updated.</td></tr>
 <tr><td>6 Dec 2026 (1.1.026)</td><td><b>Song being played highlighted.</b> In the library, the card of the song being played turns amber (all four layouts): tinted background, thick outline, left stripe and Pause button in that colour; the compact cards add three small animated bars after the title. The player slider uses the same colour. The card goes back to normal when paused. On the Console theme, which is already amber, the colour is turquoise.</td></tr>

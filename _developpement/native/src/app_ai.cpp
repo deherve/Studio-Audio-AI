@@ -1009,7 +1009,7 @@ void App::save_last_album() const {
         yyjson_mut_obj_add_strcpy(doc, t, "song_style", l.song.style.c_str());
         yyjson_mut_obj_add_strcpy(doc, t, "lyrics", l.song.lyrics.c_str());
     }
-    write_text(last_album_file(), write_json(doc));
+    { const std::string json_ = write_json(doc); if (!json_.empty()) write_text(last_album_file(), json_); }  // 1.1.030
 }
 
 void App::load_last_album() {

@@ -1,4 +1,4 @@
-# Studio Audio AI (1.1.001)
+# Studio Audio AI
 
 Générateur de chansons local basé sur **YuE2-3B** (moteur `yue2.cpp`, Vulkan). Application Windows native : pas de navigateur, pas de serveur, tout reste sur votre PC.
 

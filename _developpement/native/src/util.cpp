@@ -22,8 +22,23 @@ std::string read_text(const std::filesystem::path & file) {
 }
 
 void write_text(const std::filesystem::path & file, const std::string & text) {
-    std::ofstream out(file, std::ios::binary | std::ios::trunc);
-    out << text;
+    // 1.1.030 : écriture dans un brouillon puis remplacement : une coupure ne laisse plus un fichier vide
+    std::filesystem::path tmp = file;
+    tmp += ".tmp";
+    bool ok = false;
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        out << text;
+        out.flush();
+        ok = out.good();
+    }
+    std::error_code ec;
+    if (ok) std::filesystem::rename(tmp, file, ec);
+    if (!ok || ec) {
+        std::filesystem::remove(tmp, ec);
+        std::ofstream out(file, std::ios::binary | std::ios::trunc);  // repli : ancien comportement
+        out << text;
+    }
 }
 
 std::string url_encode(const std::string & s) {

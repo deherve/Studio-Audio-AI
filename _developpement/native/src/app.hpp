@@ -803,7 +803,7 @@ inline void save_draft(Form & f, const fs::path & path) {
         yyjson_mut_obj_add_real(doc, item, "scale", u.scale);
         yyjson_mut_obj_add_bool(doc, item, "enabled", u.enabled);
     }
-    write_text(path, write_json(doc));
+    { const std::string json_ = write_json(doc); if (!json_.empty()) write_text(path, json_); }  // 1.1.030
     f.dirty = false;
 }
 
@@ -1365,7 +1365,7 @@ inline void save_settings(const Settings & s, const fs::path & path) {
         if (json) write_text(path.parent_path() / name, std::string(json, len));
         free(json);
     }
-    write_text(path, write_json(doc));
+    { const std::string json_ = write_json(doc); if (!json_.empty()) write_text(path, json_); }  // 1.1.030
 }
 
 // 1.0.41 : premier lancement avec config\ : l'ancien donnees\studio_reglages.json (toutes les clés)
@@ -1459,7 +1459,7 @@ inline bool write_pack(const fs::path & path, const PackFile & pack) {
     for (const Preset & p : pack.styles) preset_to_json(doc, sa, p, false);
     yyjson_mut_val * ta = yyjson_mut_obj_add_arr(doc, o, "structures");
     for (const UserStructure & st : pack.structures) structure_to_json(doc, ta, st, false);
-    write_text(path, write_json(doc));
+    { const std::string json_ = write_json(doc); if (!json_.empty()) write_text(path, json_); }  // 1.1.030
     std::error_code ec;
     return fs::exists(path, ec) && fs::file_size(path, ec) > 0;
 }

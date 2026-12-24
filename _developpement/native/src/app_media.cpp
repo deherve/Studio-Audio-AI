@@ -185,7 +185,7 @@ bool App::cached_exists(const fs::path & p) const {
     if (it != exists_cache.end() && fs_entry_valid(it->second, now)) return it->second.value != 0;
     std::error_code ec;
     bool            e = fs::exists(p, ec);
-    if (exists_cache.size() > 4096) exists_cache.clear();
+    if (exists_cache.size() > 65536) exists_cache.clear();
     exists_cache[p.native()] = { e ? 1 : 0, now, fs_gen, fs_watched(p.native()) };
     return e;
 }

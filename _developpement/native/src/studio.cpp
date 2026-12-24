@@ -132,8 +132,13 @@ static void write_file_atomic(const fs::path & path, const char * data, size_t s
         written = out.good();
     }
     // 1.1.013 : écriture incomplète (disque plein…) : l'ancien fichier est gardé tel quel, le brouillon est retiré.
-    if (written) MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING);
-    else DeleteFileW(tmp.c_str());
+    if (written) {
+        for (int attempt = 0; attempt < 3; ++attempt) {  // 1.1.030 : antivirus ou indexeur qui tient le fichier : 3 essais
+            if (MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) return;
+            Sleep(50);
+        }
+        DeleteFileW(tmp.c_str());
+    } else DeleteFileW(tmp.c_str());
 }
 
 // ---------------------------------------------------------------------------- lanceur commun (1.0.99, voir studio.hpp)
@@ -575,9 +580,18 @@ void Studio::save(const Song & s) {
     yyjson_mut_obj_add_bool(doc, o, "truncated", s.truncated);
     yyjson_mut_obj_add_real(doc, o, "expected_seconds", s.expected_seconds);
     std::string json   = write_doc(doc, YYJSON_WRITE_PRETTY);
+    if (json.empty()) {  // 1.1.030 : écriture JSON refusée (texte invalide) : l'ancien meta.json reste
+        journal::error("morceau", "meta.json non écrit (JSON vide) : " + s.id);
+        yyjson_mut_doc_free(doc);
+        return;
+    }
     place_song(s);  // 1.0.43 : dossier rangé selon groupe, album et titre
     fs::path folder = song_folder(s.id);
-    fs::create_directories(folder);
+    {
+        std::error_code mk;
+        fs::create_directories(folder, mk);  // 1.1.030 : pas d'exception si le dossier est refusé
+        if (mk) journal::error("morceau", "dossier non créé : " + narrow(folder.wstring()) + " : " + mk.message());
+    }
     write_file_atomic(folder / "meta.json", json.data(), json.size());
     yyjson_mut_doc_free(doc);
     std::error_code ec;
@@ -815,7 +829,8 @@ static std::wstring folder_component(const std::string & text, const wchar_t * f
     if (out.empty()) out = fallback;
     std::wstring up = out;
     CharUpperBuffW(up.data(), (DWORD) up.size());
-    for (const wchar_t * r : { L"CON", L"PRN", L"AUX", L"NUL", L"COM1", L"COM2", L"COM3", L"LPT1", L"LPT2", L"LPT3" })
+    for (const wchar_t * r : { L"CON", L"PRN", L"AUX", L"NUL", L"COM1", L"COM2", L"COM3", L"COM4", L"COM5", L"COM6", L"COM7", L"COM8", L"COM9",
+                               L"LPT1", L"LPT2", L"LPT3", L"LPT4", L"LPT5", L"LPT6", L"LPT7", L"LPT8", L"LPT9" })
         if (up == r) out += L"_";
     return out;
 }
@@ -1173,7 +1188,7 @@ bool Paths::use_models(const fs::path & dir) {
             std::error_code ec;
             for (const auto & e : fs::directory_iterator(g, ec)) {
                 std::string name = narrow(e.path().filename().wstring());
-                if (name.rfind("YuE2-3B-", 0) == 0 && e.path().extension() == ".gguf") {
+                if ((name.rfind("YuE2-3B-", 0) == 0 || name.rfind("YuE2-RS-FTW-", 0) == 0) && e.path().extension() == ".gguf") {
                     chosen = e.path();
                     break;
                 }
@@ -1691,6 +1706,7 @@ int Studio::remove_all(std::string & error) {
         for (const std::string & id : ids) {
             songs_.erase(id);
             mtimes_.erase(id);
+            forget_song_folder(id);  // 1.1.030 : sinon un morceau recréé au même dossier garde l'ancien identifiant
         }
     }
     notify_();
@@ -2750,6 +2766,7 @@ std::string Studio::plan_score(const Song & song, std::string & error) {
         error = tr("yue-plan.exe est absent du dossier outils\\moteur.");
         return std::string();
     }
+    GpuToken gpu(N_("génération de musique"));  // 1.1.030 : une seule tâche lourde à la fois sur la carte (réentrant)
     bool             adapter = false;
     yyjson_mut_doc * doc     = new_request(song, adapter);
     std::string      request = write_doc(doc);
@@ -2776,6 +2793,7 @@ std::string Studio::transcribe_score(const fs::path & audio, bool melody_only, s
         error = tr("Modèles de transcription absents (SheetSage2 et MERT dans modeles\\musique).");
         return std::string();
     }
+    GpuToken gpu(N_("génération de musique"));  // 1.1.030 : voir plan_score
     const fs::path dir = app_temp_dir() / L"partition";
     fs::create_directories(dir, ec);
     fs::path    input = audio;

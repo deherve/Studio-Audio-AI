@@ -67,7 +67,7 @@ ScoreInfo parse_score(const std::string & abc) {
 // Transposition d'une partition ABC de k demi-tons : armure, notes (lettre, altération, octave) et accords.
 // shortcut: une altération écrite vaut pour sa note seulement (en ABC elle vaut jusqu'à la barre) ; sans effet notable sur
 // les partitions de YuE2, qui répètent les altérations. Modes (dorien…) traités comme majeur/mineur.
-int abc_step(char L) { static const int st[] = { 9, 11, 0, 2, 4, 5, 7 }; return st[L - 'A']; }  // A B C D E F G
+int abc_step(char L) { static const int st[] = { 9, 11, 0, 2, 4, 5, 7 }; return (L >= 'A' && L <= 'G') ? st[L - 'A'] : 0; }  // A B C D E F G
 int key_signature(const std::string & key, bool * minor_out) {
     if (key.empty()) return 0;
     const char L = (char) toupper((unsigned char) key[0]);

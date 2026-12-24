@@ -36,7 +36,7 @@
 
 **Albums, covers and videos**
 - Library organised as `Audios\<Band>\<Album>\<NN. Title>\`, with filters, sorting, 4 card layouts, approved / to-check marks.
-- Covers drawn locally (FLUX.3 klein, Z-Image Turbo, SDXL-Lightning, MOSS) or by an online service, in 1:1, 16:9 and 9:16.
+- Covers drawn locally (FLUX.3 klein, Ideogram 4.6, Iris, Qwen-Image, Z-Image Turbo, SDXL-Lightning, MOSS) or by an online service, in 1:1, 16:9 and 9:16.
 - Export of an album to FLAC / MP3 / WAV with embedded cover.
 - Videos for YouTube (16:9), TikTok (9:16) and Instagram (1:1): still image, or **animated clip** with lyrics synchronised by Whisper and one image per scene written by the local AI from the lyrics.
 - **Shorts** (9:16, 15 to 90 s) centred on the chorus, one at a time or in series for an album or the whole library.
@@ -47,7 +47,7 @@
 - Daily automatic backup of settings, styles, LoRA list and track sheets; missing models reported at startup.
 - Video memory check before each generation, GPU usage limit, CPU / GPU / memory gauges.
 - Update notice when a new release is published on GitHub.
-- Interface in 10 languages (English, French, Spanish, Italian, German, Portuguese, Japanese, Korean, Mandarin, Cantonese) and 4 themes.
+- Interface in 10 languages (English, French, Spanish, Italian, German, Portuguese, Japanese, Korean, Mandarin, Cantonese) and 7 themes.
 
 ### Screenshots
 
@@ -147,7 +147,7 @@ Models are downloaded from their official Hugging Face pages; check each model's
 
 **Albums, pochettes et vidéos**
 - Bibliothèque rangée en `Audios\<Groupe>\<Album>\<NN. Titre>\`, avec filtres, tris, 4 présentations de cartes, marques « validé » / « à problème ».
-- Pochettes dessinées en local (FLUX.3 klein, Z-Image Turbo, SDXL-Lightning, MOSS) ou par un service en ligne, en 1:1, 16:9 et 9:16.
+- Pochettes dessinées en local (FLUX.3 klein, Ideogram 4.6, Iris, Qwen-Image, Z-Image Turbo, SDXL-Lightning, MOSS) ou par un service en ligne, en 1:1, 16:9 et 9:16.
 - Export d'un album en FLAC / MP3 / WAV avec la pochette intégrée.
 - Vidéos pour YouTube (16:9), TikTok (9:16) et Instagram (1:1) : image fixe, ou **clip animé** avec les paroles synchronisées par Whisper et une image par scène, écrite par l'IA locale d'après les paroles.
 - **Shorts** (9:16, 15 à 90 s) centrés sur le refrain, un par un ou en série pour un album ou toute la bibliothèque.
@@ -158,7 +158,7 @@ Models are downloaded from their official Hugging Face pages; check each model's
 - Sauvegarde automatique quotidienne des réglages, styles, liste des LoRA et fiches des morceaux ; modèles manquants signalés au démarrage.
 - Vérification de la mémoire vidéo avant chaque génération, limite d'utilisation de la carte, compteurs processeur / carte / mémoire.
 - Pastille « Mettre à jour » dès qu'une nouvelle version est publiée sur GitHub.
-- Interface en 10 langues (français, anglais, espagnol, italien, allemand, portugais, japonais, coréen, mandarin, cantonais) et 4 thèmes.
+- Interface en 10 langues (français, anglais, espagnol, italien, allemand, portugais, japonais, coréen, mandarin, cantonais) et 7 thèmes.
 
 ### Captures
 

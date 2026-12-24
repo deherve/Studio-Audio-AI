@@ -72,7 +72,10 @@ void Job::stop() {
 
 Job::~Job() {
     stop();
-    if (thread.joinable()) thread.join();
+    if (thread.joinable()) {
+        if (thread.get_id() == std::this_thread::get_id()) thread.detach();  // 1.1.030 : dernier propriétaire = le fil lui-même
+        else thread.join();
+    }
 }
 
 std::string album_key(const std::string & artist, const std::string & album) {
